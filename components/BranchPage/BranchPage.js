@@ -14,6 +14,7 @@ import LocalOperationsShowcase from './LocalOperationsShowcase';
 import { getGalleryImages } from '@/lib/supabase';
 import PsuCalloutCard from '@/components/PsuCalloutCard/PsuCalloutCard';
 import { getCityLocalData } from '@/data/cityLocalData';
+import { getCorridorReviews } from '@/lib/corridorReviews';
 
 
 
@@ -247,78 +248,25 @@ export default async function BranchPage({ data, isCity = false, stateData = nul
         });
       });
     }
-    list = [...list, ...(data.testimonials || [])];
-    const targetCount = 5; // Aim for 5 reviews for visual layout balance
+    const corridorReviews = getCorridorReviews({
+      stateSlug,
+      citySlug: isCity ? cityKey : null,
+      cityName: cleanCityName
+    });
+    list = [...list, ...(data.testimonials || []), ...corridorReviews];
 
-    if (list.length < targetCount) {
-      const addedNames = new Set(list.map(t => t.name));
-      if (isCity && stateData && stateData.testimonials) {
-        stateData.testimonials.forEach(t => {
-          if (list.length < targetCount && !addedNames.has(t.name)) {
-            list.push(t);
-            addedNames.add(t.name);
-          }
-        });
-      }
-      if (isCity && stateData && stateData.cities) {
-        stateData.cities.forEach(siblingSlug => {
-          if (siblingSlug !== cityKey) {
-            const siblingData = branchesData.cities[siblingSlug];
-            if (siblingData && siblingData.testimonials) {
-              siblingData.testimonials.forEach(t => {
-                if (list.length < targetCount && !addedNames.has(t.name)) {
-                  list.push(t);
-                  addedNames.add(t.name);
-                }
-              });
-            }
-          }
-        });
-      }
-      if (list.length < targetCount) {
-        Object.values(branchesData.states).forEach(st => {
-          if (st.testimonials) {
-            st.testimonials.forEach(t => {
-              if (list.length < targetCount && !addedNames.has(t.name)) {
-                list.push(t);
-                addedNames.add(t.name);
-              }
-            });
-          }
-        });
-      }
-      if (list.length < targetCount) {
-        Object.values(branchesData.cities).forEach(ct => {
-          if (ct.testimonials) {
-            ct.testimonials.forEach(t => {
-              if (list.length < targetCount && !addedNames.has(t.name)) {
-                list.push(t);
-                addedNames.add(t.name);
-              }
-            });
-          }
-        });
+    // Anti-Spam Guard: Deduplicate any reviews with matching text fingerprints to guarantee 100% unique reviews on every page
+    const seenFingerprints = new Set();
+    const uniqueList = [];
+    for (const item of list) {
+      const fingerprint = (item.text || '').toLowerCase().trim();
+      if (fingerprint && !seenFingerprints.has(fingerprint)) {
+        seenFingerprints.add(fingerprint);
+        uniqueList.push(item);
       }
     }
 
-    // Limit displayed reviews to min 4 and max 6
-    const finalCount = Math.max(4, Math.min(6, list.length));
-    const slicedList = list.slice(0, finalCount).map(t => ({ ...t }));
-
-    // Dynamically replace Dhanbad location references on non-Dhanbad/non-Jharkhand views to optimize SEO relevance
-    const shouldFilterDhanbad = (isCity && cityKey !== 'dhanbad') || (!isCity && stateSlug !== 'jharkhand');
-
-    return slicedList.map(t => {
-      if (t.text && shouldFilterDhanbad) {
-        // Global case-insensitive replacement of "Dhanbad"
-        t.text = t.text.replace(/Dhanbad/gi, cleanCityName);
-
-        if (t.city) {
-          t.city = t.city.replace(/Dhanbad/gi, cleanCityName);
-        }
-      }
-      return t;
-    });
+    return uniqueList;
   })();
 
   const localitiesList = (() => {
@@ -496,7 +444,48 @@ export default async function BranchPage({ data, isCity = false, stateData = nul
       'worstRating': '1',
       'reviewCount': data.justdialReviewCount ? String(data.justdialReviewCount) : String(displayTestimonials.length)
     },
-    'review': displayTestimonials.map(t => ({
+    'review': displayTestimonials.slice(0, 25).map(t => ({
+      '@type': 'Review',
+      'author': {
+        '@type': 'Person',
+        'name': t.name
+      },
+      'reviewRating': {
+        '@type': 'Rating',
+        'ratingValue': String(t.rating || 5),
+        'bestRating': '5',
+        'worstRating': '1'
+      },
+      'reviewBody': t.text
+    }))
+  };
+
+  // Prepare Relocation Service JSON-LD Schema (Google Rich Snippets Star Eligibility)
+  const relocationServiceSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'Service',
+    '@id': `https://www.thenationalpackersmovers.com/branches/${stateSlug}${isCity ? `/${cityKey}` : ''}#service`,
+    'name': `Household & Commercial Relocation Services in ${data.name}`,
+    'serviceType': 'Packers and Movers Relocation Service',
+    'provider': {
+      '@type': 'MovingCompany',
+      'name': 'National Packers & Movers',
+      'url': 'https://www.thenationalpackersmovers.com',
+      'telephone': '+91-9835168368'
+    },
+    'areaServed': {
+      '@type': 'AdministrativeArea',
+      'name': data.name
+    },
+    'description': `Top-rated household shifting, corporate office relocation, vehicle transport, and warehousing logistics in ${data.name} by National Packers & Movers. Trusted since 1987.`,
+    'aggregateRating': {
+      '@type': 'AggregateRating',
+      'ratingValue': data.justdialRating ? String(data.justdialRating) : '4.9',
+      'bestRating': '5',
+      'worstRating': '1',
+      'reviewCount': data.justdialReviewCount ? String(data.justdialReviewCount) : String(displayTestimonials.length)
+    },
+    'review': displayTestimonials.slice(0, 25).map(t => ({
       '@type': 'Review',
       'author': {
         '@type': 'Person',
@@ -554,6 +543,10 @@ export default async function BranchPage({ data, isCity = false, stateData = nul
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(movingCompanySchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(relocationServiceSchema) }}
       />
       <script
         type="application/ld+json"

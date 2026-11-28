@@ -192,8 +192,8 @@ export default async function CityBranchPage({ params }) {
     notFound();
   }
 
-  // Fetch live customer reviews for this specific city
-  const liveReviews = await getCustomerReviews({ city_slug: city, status: 'approved', limit: 20 });
+  // Fetch live customer reviews for this specific city (up to 50 for SSR review showcase)
+  const liveReviews = await getCustomerReviews({ city_slug: city, status: 'approved', limit: 50 });
 
   let cityData = branchesData.cities[city];
   

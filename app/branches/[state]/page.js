@@ -63,7 +63,7 @@ export default async function StateBranchPage({ params }) {
     notFound();
   }
 
-  const liveReviews = await getCustomerReviews({ state_slug: stateSlug, status: 'approved', limit: 20 });
+  const liveReviews = await getCustomerReviews({ state_slug: stateSlug, status: 'approved', limit: 50 });
 
   return <BranchPage data={stateData} isCity={false} liveReviews={liveReviews} />;
 }

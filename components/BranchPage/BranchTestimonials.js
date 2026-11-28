@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react';
 import styles from './BranchPage.module.css';
 import ReviewModal from './ReviewModal';
+import AllReviewsModal from './AllReviewsModal';
 
 export default function BranchTestimonials({
   testimonials: initialTestimonials,
@@ -13,26 +14,32 @@ export default function BranchTestimonials({
   const [testimonials, setTestimonials] = useState(initialTestimonials || []);
   const [activeTestimonial, setActiveTestimonial] = useState(0);
   const [reviewModalOpen, setReviewModalOpen] = useState(false);
+  const [allReviewsOpen, setAllReviewsOpen] = useState(false);
 
   useEffect(() => {
     setTestimonials(initialTestimonials || []);
   }, [initialTestimonials]);
 
+  // Keep front carousel clean and uncluttered with top 6 featured reviews
+  const featuredTestimonials = testimonials.slice(0, 6);
+
   const handlePrevTestimonial = () => {
-    setActiveTestimonial(prev => (prev - 1 + testimonials.length) % testimonials.length);
+    if (featuredTestimonials.length <= 1) return;
+    setActiveTestimonial(prev => (prev - 1 + featuredTestimonials.length) % featuredTestimonials.length);
   };
 
   const handleNextTestimonial = () => {
-    setActiveTestimonial(prev => (prev + 1) % testimonials.length);
+    if (featuredTestimonials.length <= 1) return;
+    setActiveTestimonial(prev => (prev + 1) % featuredTestimonials.length);
   };
 
   useEffect(() => {
-    if (!testimonials || testimonials.length <= 1) return;
+    if (!featuredTestimonials || featuredTestimonials.length <= 1) return;
     const timer = setInterval(() => {
-      setActiveTestimonial(prev => (prev + 1) % testimonials.length);
+      setActiveTestimonial(prev => (prev + 1) % featuredTestimonials.length);
     }, 4500);
     return () => clearInterval(timer);
-  }, [testimonials]);
+  }, [featuredTestimonials.length]);
 
   if (!testimonials || testimonials.length === 0) return null;
 
@@ -79,7 +86,7 @@ export default function BranchTestimonials({
         </button>
 
         <div className={styles.testimonialsCarousel}>
-          {testimonials.map((t, i) => {
+          {featuredTestimonials.map((t, i) => {
             const initials = t.initials || t.name.split(' ').filter(Boolean).map(n => n[0]).join('').toUpperCase().slice(0, 2);
             return (
               <div
@@ -105,7 +112,9 @@ export default function BranchTestimonials({
                   <div>
                     <strong className={styles.authorName}>{t.name}</strong>
                     <p className={styles.authorMeta}>
-                      {t.source === 'justdial' 
+                      {t.designation
+                        ? `${t.designation}${t.route ? ` • ${t.route}` : ''}`
+                        : t.source === 'justdial' 
                         ? 'Justdial Verified Reviewer' 
                         : t.source === 'website' 
                           ? `${cityName} Client (Website Review)` 
@@ -128,9 +137,9 @@ export default function BranchTestimonials({
         </button>
       </div>
 
-      {testimonials.length > 1 && (
+      {featuredTestimonials.length > 1 && (
         <div className={styles.testimonialDots}>
-          {testimonials.map((_, i) => (
+          {featuredTestimonials.map((_, i) => (
             <button
               key={i}
               className={`${styles.dot} ${i === activeTestimonial ? styles.dotActive : ''}`}
@@ -138,6 +147,20 @@ export default function BranchTestimonials({
               aria-label={`Testimonial ${i + 1}`}
             />
           ))}
+        </div>
+      )}
+
+      {/* View All Reviews Button */}
+      {testimonials.length > 0 && (
+        <div style={{ display: 'flex', justifyContent: 'center', marginTop: '1.75rem' }}>
+          <button
+            type="button"
+            className={styles.viewAllReviewsBtn}
+            onClick={() => setAllReviewsOpen(true)}
+            aria-label={`View all ${testimonials.length} reviews for ${cityName} branch`}
+          >
+            <span>📜</span> View All {testimonials.length} Customer Reviews for {cityName} Branch (▼)
+          </button>
         </div>
       )}
 
@@ -149,6 +172,14 @@ export default function BranchTestimonials({
         stateSlug={stateSlug}
         citySlug={citySlug}
         onReviewSubmitted={handleReviewSubmitted}
+      />
+
+      <AllReviewsModal
+        isOpen={allReviewsOpen}
+        onClose={() => setAllReviewsOpen(false)}
+        testimonials={testimonials}
+        cityName={cityName}
+        stateName={stateName}
       />
     </>
   );
