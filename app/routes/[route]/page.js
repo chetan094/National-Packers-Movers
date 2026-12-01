@@ -5,6 +5,7 @@ import { CANONICAL_STATE_CITIES } from '@/data/allCitiesData';
 import styles from './page.module.css';
 import FaqAccordion from '@/components/FaqAccordion/FaqAccordion';
 import { getCustomMetadata } from '@/lib/supabase';
+import { safeJsonLd } from '@/lib/security';
 
 const STATE_CITIES = CANONICAL_STATE_CITIES;
 
@@ -194,11 +195,11 @@ export default async function RoutePage({ params }) {
       {/* ── JSON-LD Schemas ───────────────────────────── */}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbSchema) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(serviceSchema) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(serviceSchema) }}
       />
 
       {/* ── HERO SECTION ──────────────────────────────── */}
@@ -298,9 +299,10 @@ export default async function RoutePage({ params }) {
               <p className={styles.ctaCardText}>
                 Plan your move from {route.originName} to {route.destinationName} with India's trusted packers and movers. Secure your zero-obligation estimate today.
               </p>
-              <Link 
+              <Link
                 href={`/get-quote?from=${encodeURIComponent(route.originName)}&to=${encodeURIComponent(route.destinationName)}`}
-                className="btn btn-primary btn-lg" 
+                rel="nofollow"
+                className="btn btn-primary btn-lg"
                 style={{ width: '100%', justifyContent: 'center' }}
               >
                 🚀 Get Route Quote

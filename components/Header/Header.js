@@ -4,6 +4,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { trackEvent } from '@/lib/analytics';
+import SafeImg from '@/components/SafeImg/SafeImg';
 import styles from './Header.module.css';
 
 const branches = [
@@ -234,12 +235,15 @@ export default function Header() {
         {/* Logo */}
         <Link href="/" className={styles.logo}>
           <div className={styles.logoImg}>
-            <img
+            <SafeImg
               src="/logo.png"
               alt="National Packers & Movers Logo"
               width={52}
               height={52}
-              onError={(e) => { e.target.style.display='none'; e.target.nextSibling.style.display='flex'; }}
+              onError={(e) => {
+                e.target.style.display = 'none';
+                if (e.target.nextSibling) e.target.nextSibling.style.display = 'flex';
+              }}
             />
             <div className={styles.logoFallback} style={{display:'none'}}>NPM</div>
           </div>

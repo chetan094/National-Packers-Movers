@@ -4,6 +4,7 @@ import styles from './ServicePage.module.css';
 import SlotCounter from '@/components/animations/SlotCounter';
 import FaqAccordion from '@/components/FaqAccordion/FaqAccordion';
 import { branchesData, STATE_CITIES } from '@/data/branchesData';
+import { safeJsonLd } from '@/lib/security';
 
 /* ── Universal 6-Step Process ─────────────────────────────── */
 const PROCESS_STEPS = [
@@ -124,11 +125,11 @@ export default function ServicePage({ service }) {
       {/* ── SEO JSON-LD Schemas ───────────────────────────── */}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(faqSchema) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(serviceSchema) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(serviceSchema) }}
       />
 
       {/* ── HERO ──────────────────────────────────────────── */}

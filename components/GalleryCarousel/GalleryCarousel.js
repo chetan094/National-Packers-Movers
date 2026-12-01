@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import styles from './GalleryCarousel.module.css';
+import SafeImg from '@/components/SafeImg/SafeImg';
 
 const GALLERY_PHOTOS = [
   { id: 'img-premium-cushion-sofa-wrapping',       src: '/photos/premium-cushion-sofa-wrapping.jpg',       alt: 'Multi-Layer Cushion Packing for Sofa Relocation',            caption: 'Premium Cushion Sofa Wrapping' },
@@ -128,7 +129,7 @@ export default function GalleryCarousel({ photos = [] }) {
               {photosToRender.map((photo) => (
                 <div key={photo.id} className={styles.slideItem} style={{ width: `${slideWidth}%` }}>
                   <div className={styles.imageCard}>
-                    <img src={photo.src} alt={photo.alt} className={styles.slideImg} loading="lazy"
+                    <SafeImg src={photo.src} alt={photo.alt} className={styles.slideImg} loading="lazy"
                       onError={(e) => { e.target.style.display = 'none'; e.target.parentNode.classList.add(styles.imgFallback); }}
                     />
                     <div className={styles.fallbackLabel}>📸 {photo.caption}</div>

@@ -1,5 +1,101 @@
 # Conversation Log
 
+**Date:** 2026-12-01  
+**Project:** National Packers & Movers Next.js Website  
+**Status:** Full-Codebase Security Hardening & Remediation Completed
+
+---
+
+## Security Remediation Summary (2026-12-01)
+
+1. **Shared Security & Sanitization Helpers:**
+   - Created [lib/sanitize.js](file:///d:/NPM-Website/npm-website/lib/sanitize.js) (browser/SSR safe: `escapeHtml`, `safeJsonLd`, `sanitizeUrl`, `sanitizePhone`, `isValidPhone`), [lib/security.js](file:///d:/NPM-Website/npm-website/lib/security.js) (`getClientIp`, `isPrivateOrReservedIp`, `pickAllowedFields`, `detectImageFormatFromBuffer`), and [lib/markdown.js](file:///d:/NPM-Website/npm-website/lib/markdown.js) (`renderSafeMarkdown`).
+   - Upgraded [lib/rateLimit.js](file:///d:/NPM-Website/npm-website/lib/rateLimit.js) with atomic `consumeRateLimit`, bounded `MAX_TRACKER_ENTRIES = 10000` eviction, and `.unref()` cleanup timer.
+
+2. **Database, Credentials & Authentication Hardening:**
+   - Removed hardcoded DB credentials from [lib/db.js](file:///d:/NPM-Website/npm-website/lib/db.js) and stripped hardcoded DB passwords / Supabase keys from tracked scripts in `scripts/`, `seed_gallery.js`, and `update_supabase_gallery_srcs.py`.
+   - Updated [lib/auth.js](file:///d:/NPM-Website/npm-website/lib/auth.js): removed `ADMIN_PASSWORD` fallback from HMAC cookie secret, added `getActiveSession()` with live `admin_users` DB status/role check, and enforced column/role/permission allowlists in `createAdminUser` and `updateAdminUser`.
+   - Enforced `pickAllowedFields` column whitelists in all `update*` helpers in [lib/supabase.js](file:///d:/NPM-Website/npm-website/lib/supabase.js), and added `includePrivate = false` to `getCustomerReviews` so reviewer `phone` numbers are excluded from public queries.
+
+3. **Public & Admin API Route Hardening:**
+   - [app/api/reviews/route.js](file:///d:/NPM-Website/npm-website/app/api/reviews/route.js): forced `status: 'approved'` and sanitized public review fields on GET; rate-limited (`5/15m`), validated slugs/phone, and removed raw 500 messages on POST.
+   - [app/api/enquiry/route.js](file:///d:/NPM-Website/npm-website/app/api/enquiry/route.js) & [lib/notifications.js](file:///d:/NPM-Website/npm-website/lib/notifications.js): applied `consumeRateLimit` (`8/15m`), phone validation, HTML escaping (`escapeHtml`) across Telegram & Resend HTML templates, and generic 500 errors.
+   - [app/api/chat/route.js](file:///d:/NPM-Website/npm-website/app/api/chat/route.js): added rate limit (`25/10m`) and capped payload (`20` messages, `1000` chars each).
+   - [app/api/analytics/route.js](file:///d:/NPM-Website/npm-website/app/api/analytics/route.js): added rate limit (`120/1m`), strict IP validation via `getClientIp` & `!isPrivateOrReservedIp` before geolocation lookup, and field length bounds.
+   - [app/api/track/route.js](file:///d:/NPM-Website/npm-website/app/api/track/route.js): added rate limit (`30/10m`) and masked `vehicle_number` (`****XXXX`) and `driver_name`.
+   - [app/api/admin/users/route.js](file:///d:/NPM-Website/npm-website/app/api/admin/users/route.js), [app/api/admin/reviews/route.js](file:///d:/NPM-Website/npm-website/app/api/admin/reviews/route.js), [app/api/admin/login/route.js](file:///d:/NPM-Website/npm-website/app/api/admin/login/route.js), [app/api/admin/verify/route.js](file:///d:/NPM-Website/npm-website/app/api/admin/verify/route.js), [app/api/admin/gallery/route.js](file:///d:/NPM-Website/npm-website/app/api/admin/gallery/route.js), [app/api/admin/shipments/route.js](file:///d:/NPM-Website/npm-website/app/api/admin/shipments/route.js), [app/api/blogs/route.js](file:///d:/NPM-Website/npm-website/app/api/blogs/route.js), [app/api/blogs/[id]/route.js](file:///d:/NPM-Website/npm-website/app/api/blogs/%5Bid%5D/route.js): synced `reviews` RBAC, blocked self-demotion & weak admin passwords (`< 8` chars), and scrubbed 500 `error.message` leaks.
+   - [app/api/admin/upload/route.js](file:///d:/NPM-Website/npm-website/app/api/admin/upload/route.js) & [app/api/media/[filename]/route.js](file:///d:/NPM-Website/npm-website/app/api/media/%5Bfilename%5D/route.js): added binary magic-byte verification (`JPEG`/`PNG`/`WebP`/`AVIF`), strict basename/character check, removed `image/svg+xml`, and added `X-Content-Type-Options: nosniff`.
+
+4. **XSS Sinks, CSP Headers & Dependencies:**
+   - Replaced markdown parsers in [app/blog/[slug]/page.js](file:///d:/NPM-Website/npm-website/app/blog/%5Bslug%5D/page.js) and [components/AdminDashboard/AdminDashboard.js](file:///d:/NPM-Website/npm-website/components/AdminDashboard/AdminDashboard.js) with `renderSafeMarkdown`, synced `reviews` RBAC checkboxes in `AdminDashboard.js`, and switched all `<script type="application/ld+json">` tags across 11 pages/components to `safeJsonLd(...)`.
+   - Added balanced `Content-Security-Policy` header in [next.config.mjs](file:///d:/NPM-Website/npm-website/next.config.mjs) preserving GA4, YouTube, Maps, Fonts, and `blob:` WebP previews.
+   - Ran `npm audit fix` (`0 vulnerabilities` remaining).
+
+5. **Hostinger Dependency Vulnerabilities, MySQL TLS & Environment Sync:**
+   - Connected live to Hostinger MCP (`u373069423` / `thenationalpackersmovers.com`), confirming all `DB_*` env vars are set on Hostinger and pulling all 7 Patchstack/Hostinger advisories (`cross-spawn@7.0.6`, `flatted@3.4.2` x3, `mysql2@3.24.6` x3).
+   - Upgraded [package.json](file:///d:/NPM-Website/npm-website/package.json) & [package-lock.json](file:///d:/NPM-Website/npm-website/package-lock.json) to `mysql2@3.26.0`, `flatted@3.5.1` override, and `cross-spawn@7.1.2` (`npm audit`: `0 vulnerabilities`).
+   - Added verified TLS (`ssl: { rejectUnauthorized: true }`) for `*.hstgr.io` connections in [lib/db.js](file:///d:/NPM-Website/npm-website/lib/db.js#L28) and verified live MySQL TLS handshake (`TLS_AES_256_GCM_SHA384`), full build (`221/221` pages in `13.6s`), and live smoke suite (`ALL_SECURITY_AND_SMOKE_TESTS_PASSED`).
+   - With explicit user approval, synced all `14` environment variable keys from `.env.local` (including `SESSION_SECRET`) to Hostinger via MCP (`hosting_nodejs_replace-environment-variables`), verified all `14` keys on Hostinger (`hosting_nodejs_list-environment-variables`), and verified live domain uptime (`200` on `/`, `/branches/jharkhand/dhanbad`, `/api/reviews?limit=1`).
+
+6. **Verification:**
+   - `npm run build`: compiled in `2.1s`, generated `221/221` static pages cleanly in `13.6s`.
+   - Live smoke & security tests against `http://localhost:3000`: all unit assertions, 14 SSR pages (`200`), blog detail page (`200`), CSP/XFO/XCTO headers, `/api/reviews` privacy, 5 admin auth checks (`401`/`403`), media path traversal/SVG rejection, and API validation passed.
+
+---
+
+**Date:** 2026-12-01  
+**Project:** National Packers & Movers Next.js Website  
+**Status:** GSC Technical Leak Fixes (404 `@id` & Parameter Crawl Waste) + High-Impression SERP CTR Overhaul
+
+---
+
+## Today's Accomplishments (2026-12-01)
+
+1. **Full 22-Screenshot Google Search Console Deep Audit:**
+   - Analyzed all 22 GSC screenshots (`385` clicks, `27.1K` impressions, `1.4%` CTR, `12.4` avg position, `794` indexed vs `854` not indexed across 6 reasons).
+   - Pinpointed the exact root cause of `67` HTTP `404` URLs (`/photos/<UUID>`), `421` duplicate canonical URLs (`thenationalpackersmovers.com` non-`www` + `/get-quote?from=&to=`), and Dhanbad's `0.6%` CTR leak across `4,723` Page-1 impressions.
+
+2. **Technical SEO Fixes Applied:**
+   - [app/page.js](file:///d:/NPM-Website/npm-website/app/page.js#L203) & [app/gallery/page.js](file:///d:/NPM-Website/npm-website/app/gallery/page.js#L138): Replaced broken JSON-LD `'@id': '/photos/${photo.id}'` with valid fragment IRIs (`/#image-${photo.id}` and `/gallery#image-${photo.id}`) to eliminate all `/photos/<UUID>` 404 crawls.
+   - [app/routes/[route]/page.js](file:///d:/NPM-Website/npm-website/app/routes/%5Broute%5D/page.js#L301-L307): Added `rel="nofollow"` on dynamic `/get-quote?from=...&to=...` route links so Googlebot stops queuing 700+ duplicate quote query parameter URLs.
+   - [app/layout.js](file:///d:/NPM-Website/npm-website/app/layout.js#L23): Added explicit `metadataBase: new URL('https://www.thenationalpackersmovers.com')`.
+
+3. **MySQL `site_metadata` CTR Optimization (Preserving IDs & Paths):**
+   - Updated `/branches/jharkhand/dhanbad` (fixed truncated `"since 1997..."` snippet -> `"Trusted Since 1987"`, IBA bills, zero hidden fees, phone `9835168368`), `/` (added `Dhanbad HQ` disambiguation + `9835168368`), `/branches/west-bengal/kolkata`, and `/branches/odisha` within crisp 151–156 character SERP lengths.
+
+4. **Verification:**
+   - ESLint: 0 errors in `app/layout.js` and 0 issues on any edited lines across `app/page.js`, `app/gallery/page.js`, and `app/routes/[route]/page.js`.
+   - `npm run build` compiled in `1.5s` and generated all `221/221` static pages cleanly.
+   - Verified `/`, `/gallery`, `/routes/ranchi-to-delhi`, `/branches/jharkhand/dhanbad`, `/branches/west-bengal/kolkata`, and `/branches/odisha` live on `http://localhost:3000`.
+
+---
+
+**Date:** 2026-11-30  
+**Project:** National Packers & Movers Next.js Website  
+**Status:** Hero Image Race Condition Fix + Admin Smart Crisp-KB WebP Upload Compressor & Optimizer
+
+---
+
+## Today's Accomplishments (2026-11-30)
+
+1. **Intermittent Branch Hero Image Bug Diagnosis & Permanent Fix:**
+   - **Root Cause:** SSR HTML rendered `<img src="/images/branches/jharkhand-koderma.jpg">` (and other missing city photos) before React hydration. Whenever HTTP 404 completed faster than client JS hydration, native `error` fired before React attached `onError`, leaving broken alt text across reloads.
+   - **Fixes Applied:**
+     - Updated [BranchPage.js](file:///d:/NPM-Website/npm-website/components/BranchPage/BranchPage.js) to dynamically discover files in `public/images/branches` (`.webp`, `.jpg`, `.jpeg`, `.png`) on the server so SSR always emits a verified existing file.
+     - Created [SafeImg.js](file:///d:/NPM-Website/npm-website/components/SafeImg/SafeImg.js) (`complete && naturalWidth === 0` post-hydration fallback guard) and wired it into [BranchImage.js](file:///d:/NPM-Website/npm-website/components/BranchPage/BranchImage.js), [Header.js](file:///d:/NPM-Website/npm-website/components/Header/Header.js), [GalleryCarousel.js](file:///d:/NPM-Website/npm-website/components/GalleryCarousel/GalleryCarousel.js), and [GalleryGrid.js](file:///d:/NPM-Website/npm-website/components/GalleryGrid/GalleryGrid.js).
+
+2. **Admin Panel Adaptive Crisp-KB WebP Upload Pipeline & Optimizer Tool:**
+   - Created [lib/imageCompressor.js](file:///d:/NPM-Website/npm-website/lib/imageCompressor.js) (`compressImageToWebP`, `formatBytes`) with high-quality scaling (`1200px` gallery / `1400px` blog cover) and adaptive quality stepping (`0.88 -> 0.84 -> 0.80 -> 0.76`) toward a `220 KB` / `240 KB` target with clarity protection and zero inflation on already small files.
+   - Updated [AdminDashboard.js](file:///d:/NPM-Website/npm-website/components/AdminDashboard/AdminDashboard.js) to share one upload flow across Blogs & Gallery and show live compression feedback (`Original -> Compressed WebP · % saved · Dimensions · Quality`).
+   - Added standalone [WebpOptimizerCard.js](file:///d:/NPM-Website/npm-website/components/AdminDashboard/WebpOptimizerCard.js) inside the Admin Media Gallery tab for batch compressing hero/branch photos to downloadable `.webp`.
+
+3. **Verification:**
+   - ESLint passed cleanly with 0 errors across all new and updated modules (`SafeImg.js`, `BranchImage.js`, `BranchPage.js`, `Header.js`, `GalleryCarousel.js`, `GalleryGrid.js`, `imageCompressor.js`, `WebpOptimizerCard.js`).
+   - `npm run build` compiled in `4.0s` and generated all `221/221` static pages cleanly.
+   - Verified `/branches/jharkhand/koderma`, `/branches/jharkhand/dhanbad`, `/branches/bihar/patna`, `/branches/west-bengal/kolkata`, `/branches/west-bengal/siliguri`, `/branches/bihar`, `/branches/jharkhand`, `/gallery`, and `/` all returned HTTP `200` on `http://localhost:3000`.
+
+---
+
 **Date:** 2026-08-12  
 **Project:** National Packers & Movers Next.js Website  
 **Status:** Image Metadata Schema Warnings Fix & Production Build Verification  

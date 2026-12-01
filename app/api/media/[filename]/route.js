@@ -8,19 +8,27 @@ const MIME_TYPES = {
   png: 'image/png',
   webp: 'image/webp',
   avif: 'image/avif',
-  svg: 'image/svg+xml',
   gif: 'image/gif'
 };
 
 export async function GET(request, { params }) {
   try {
     const { filename } = await params;
-    if (!filename || filename.includes('..')) {
+    if (
+      !filename ||
+      typeof filename !== 'string' ||
+      path.basename(filename) !== filename ||
+      !/^[a-zA-Z0-9._-]+$/.test(filename) ||
+      filename.includes('..')
+    ) {
       return new NextResponse('Invalid filename', { status: 400 });
     }
 
     const ext = filename.split('.').pop().toLowerCase();
-    const contentType = MIME_TYPES[ext] || 'application/octet-stream';
+    const contentType = MIME_TYPES[ext];
+    if (!contentType) {
+      return new NextResponse('Unsupported media type', { status: 400 });
+    }
 
     // 1. Try public/photos/
     const localPath = path.join(process.cwd(), 'public', 'photos', filename);
@@ -30,6 +38,7 @@ export async function GET(request, { params }) {
         status: 200,
         headers: {
           'Content-Type': contentType,
+          'X-Content-Type-Options': 'nosniff',
           'Cache-Control': 'public, max-age=31536000, immutable'
         }
       });
@@ -43,6 +52,7 @@ export async function GET(request, { params }) {
         status: 200,
         headers: {
           'Content-Type': contentType,
+          'X-Content-Type-Options': 'nosniff',
           'Cache-Control': 'public, max-age=31536000, immutable'
         }
       });

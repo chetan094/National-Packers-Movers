@@ -1,17 +1,21 @@
 import mysql from 'mysql2/promise';
 
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://sgsaucmxuztrmtiojksa.supabase.co';
-const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_tRQxgxH3vLbRJkAXdWVk9w_hPqGG3I7';
+const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 const DB_CONFIG = {
-  host: process.env.DB_HOST || 'srv665.hstgr.io',
+  host: process.env.DB_HOST,
   port: parseInt(process.env.DB_PORT || '3306', 10),
-  user: process.env.DB_USER || 'u373069423_npm_admin',
-  password: process.env.DB_PASSWORD || 'Dhanbad@14',
-  database: process.env.DB_NAME || 'u373069423_npm_db',
+  user: process.env.DB_USER,
+  password: process.env.DB_PASSWORD,
+  database: process.env.DB_NAME,
   connectTimeout: 30000,
   ssl: false
 };
+
+if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !DB_CONFIG.host || !DB_CONFIG.user || !DB_CONFIG.password || !DB_CONFIG.database) {
+  throw new Error('Set Supabase and DB_* environment variables before running.');
+}
 
 function getHeaders() {
   return {

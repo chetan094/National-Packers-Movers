@@ -9,6 +9,10 @@ import { getCustomMetadata, getGalleryImages } from '@/lib/supabase';
 import PsuCalloutCard from '@/components/PsuCalloutCard/PsuCalloutCard';
 import CityDirectory from '@/components/CityDirectory/CityDirectory';
 import FaqAccordion from '@/components/FaqAccordion/FaqAccordion';
+import { safeJsonLd } from '@/lib/security';
+
+// Revalidate homepage every 30s to keep reviews, metadata and gallery fresh
+export const revalidate = 30;
 
 const HOMEPAGE_FAQS = [
   {
@@ -197,7 +201,7 @@ export default async function HomePage() {
     'url': BASE_URL,
     'image': photosForSEO.map(photo => ({
       '@type': 'ImageObject',
-      '@id': `${BASE_URL}/photos/${photo.id}`,
+      '@id': `${BASE_URL}/#image-${photo.id}`,
       'name': photo.title,
       'description': photo.desc,
       'contentUrl': photo.src,
@@ -223,7 +227,7 @@ export default async function HomePage() {
     <div className={styles.page}>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(homeImageSchema) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(homeImageSchema) }}
       />
 
       {/* ── HERO ──────────────────────────────────────────── */}

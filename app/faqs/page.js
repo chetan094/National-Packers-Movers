@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { getCustomMetadata } from '@/lib/supabase';
+import { safeJsonLd } from '@/lib/security';
 import styles from './faqs.module.css';
 
 // Dynamic SEO metadata
@@ -180,7 +181,7 @@ export default async function FaqPage() {
       {/* FAQ Schema Injector */}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(faqSchema) }}
       />
 
       {/* Hero Header */}

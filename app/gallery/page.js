@@ -3,6 +3,7 @@ import styles from './page.module.css';
 import GalleryGrid from '@/components/GalleryGrid/GalleryGrid';
 import VideoShowcase from '@/components/VideoShowcase/VideoShowcase';
 import { getCustomMetadata, getGalleryImages } from '@/lib/supabase';
+import { safeJsonLd } from '@/lib/security';
 
 // Revalidate public gallery page every 30s
 export const revalidate = 30;
@@ -135,7 +136,7 @@ export default async function GalleryPage() {
     },
     'image': photosForSEO.map(photo => ({
       '@type': 'ImageObject',
-      '@id': `${BASE_URL}/photos/${photo.id}`,
+      '@id': `${BASE_URL}/gallery#image-${photo.id}`,
       'name': photo.title,
       'description': photo.desc,
       'contentUrl': photo.src,
@@ -162,7 +163,7 @@ export default async function GalleryPage() {
       {/* ── JSON-LD ImageGallery Schema for Google ─────────── */}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(imageGallerySchema) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(imageGallerySchema) }}
       />
 
       {/* ── STATIC IMAGE LIST FOR GOOGLEBOT ─────────────────

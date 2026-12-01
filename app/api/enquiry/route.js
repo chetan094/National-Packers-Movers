@@ -1,7 +1,18 @@
 import { createLead } from '@/lib/supabase';
+import { consumeRateLimit } from '@/lib/rateLimit';
+import { escapeHtml, getClientIp, isValidPhone, sanitizePhone } from '@/lib/security';
 
 export async function POST(request) {
   try {
+    const ip = getClientIp(request);
+    const rateCheck = consumeRateLimit(`enquiry:${ip}`, 8, 15 * 60 * 1000);
+    if (!rateCheck.allowed) {
+      return Response.json(
+        { success: false, error: 'Too many quote submissions. Please wait a few minutes or call our helpline directly.' },
+        { status: 429 }
+      );
+    }
+
     const body = await request.json();
     const {
       name,
@@ -20,35 +31,45 @@ export async function POST(request) {
     } = body;
 
     // Basic Validation
-    if (!name || !phone || !source) {
+    if (!name || typeof name !== 'string' || !name.trim() || !phone || !source || typeof source !== 'string') {
       return Response.json(
         { success: false, error: 'Missing required fields: name, phone, and source are mandatory.' },
         { status: 400 }
       );
     }
+    if (!isValidPhone(phone)) {
+      return Response.json(
+        { success: false, error: 'Please provide a valid contact phone number.' },
+        { status: 400 }
+      );
+    }
 
-    // Save lead to Supabase database
+    const cleanName = name.trim().slice(0, 120);
+    const cleanPhoneVal = sanitizePhone(phone);
+    const telHref = cleanPhoneVal.replace(/[^0-9+]/g, '');
+    const cleanSource = source.trim().slice(0, 80);
+
+    // Save lead to MySQL database
     let dbLead = null;
     try {
       dbLead = await createLead({
-        name,
-        phone,
-        email,
-        from,
-        to,
-        date,
-        moveType,
-        notes,
-        message,
-        inventory,
-        matchedVehicle,
-        totalCft,
-        source
+        name: cleanName,
+        phone: cleanPhoneVal,
+        email: typeof email === 'string' ? email.trim().slice(0, 150) : null,
+        from: typeof from === 'string' ? from.trim().slice(0, 120) : null,
+        to: typeof to === 'string' ? to.trim().slice(0, 120) : null,
+        date: typeof date === 'string' ? date.trim().slice(0, 60) : null,
+        moveType: typeof moveType === 'string' ? moveType.trim().slice(0, 60) : null,
+        notes: typeof notes === 'string' ? notes.trim().slice(0, 2000) : null,
+        message: typeof message === 'string' ? message.trim().slice(0, 2000) : null,
+        inventory: typeof inventory === 'string' ? inventory.trim().slice(0, 4000) : null,
+        matchedVehicle: typeof matchedVehicle === 'string' ? matchedVehicle.trim().slice(0, 120) : null,
+        totalCft: Number.isFinite(Number(totalCft)) ? Number(totalCft) : 0,
+        source: cleanSource
       });
     } catch (dbErr) {
       console.error('[DATABASE SAVE ERROR] Failed to record lead:', dbErr);
     }
-
 
     // Format fields for email display
     let formattedDate = 'N/A';
@@ -58,10 +79,10 @@ export async function POST(request) {
         formattedDate = parsedDate.toLocaleDateString('en-IN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
       }
     }
-    const cleanEmail = email ? email.trim() : 'N/A';
-    const routeInfo = from && to ? `${from} to ${to}` : 'N/A';
-    const shiftingDetails = notes || message || 'N/A';
-    const vehicleDetail = matchedVehicle ? `${matchedVehicle} (${totalCft || 0} CFT)` : 'N/A';
+    const cleanEmail = email && typeof email === 'string' ? email.trim().slice(0, 150) : 'N/A';
+    const routeInfo = from && to ? `${String(from).trim().slice(0, 100)} to ${String(to).trim().slice(0, 100)}` : 'N/A';
+    const shiftingDetails = (typeof notes === 'string' ? notes : typeof message === 'string' ? message : '') || 'N/A';
+    const vehicleDetail = matchedVehicle ? `${String(matchedVehicle).trim().slice(0, 100)} (${Number(totalCft) || 0} CFT)` : 'N/A';
 
     // Design a premium, highly professional HTML email template
     const emailHtml = `
@@ -186,38 +207,38 @@ export async function POST(request) {
             <div class="content">
               <div class="section-title">Enquiry Source</div>
               <div class="grid-row">
-                <span class="badge">${source}</span>
+                <span class="badge">${escapeHtml(cleanSource)}</span>
               </div>
 
               <div class="section-title">Customer Contact Details</div>
               <div class="grid-row">
                 <div class="label">Full Name</div>
-                <div class="value"><strong>${name}</strong></div>
+                <div class="value"><strong>${escapeHtml(cleanName)}</strong></div>
               </div>
               <div class="grid-row">
                 <div class="label">Phone Number</div>
-                <div class="value"><a href="tel:${phone}" style="color: #0D1B2A; text-decoration: underline; font-weight: bold;">${phone}</a></div>
+                <div class="value"><a href="tel:${escapeHtml(telHref)}" style="color: #0D1B2A; text-decoration: underline; font-weight: bold;">${escapeHtml(cleanPhoneVal)}</a></div>
               </div>
               <div class="grid-row">
                 <div class="label">Email Address</div>
-                <div class="value">${cleanEmail}</div>
+                <div class="value">${escapeHtml(cleanEmail)}</div>
               </div>
 
               <div class="section-title">Shifting Plan</div>
               <div class="grid-row">
                 <div class="label">Route (From &rarr; To)</div>
-                <div class="value highlight">${routeInfo}</div>
+                <div class="value highlight">${escapeHtml(routeInfo)}</div>
               </div>
               ${date ? `
               <div class="grid-row">
                 <div class="label">Shifting Date</div>
-                <div class="value">${formattedDate}</div>
+                <div class="value">${escapeHtml(formattedDate)}</div>
               </div>
               ` : ''}
               ${moveType ? `
               <div class="grid-row">
                 <div class="label">Relocation Category</div>
-                <div class="value" style="text-transform: capitalize;">${moveType} Shifting</div>
+                <div class="value" style="text-transform: capitalize;">${escapeHtml(String(moveType).trim().slice(0, 60))} Shifting</div>
               </div>
               ` : ''}
 
@@ -226,12 +247,12 @@ export async function POST(request) {
               <div class="grid-row">
                 <div class="label">Selected Items Checklist</div>
                 <div class="value" style="background-color: #fafbfc; border: 1px solid #e1e8ed; padding: 10px; border-radius: 4px; font-size: 13px; line-height: 1.5; color: #333d47;">
-                  ${inventory}
+                  ${escapeHtml(String(inventory).slice(0, 4000))}
                 </div>
               </div>
               <div class="grid-row" style="margin-top: 15px;">
                 <div class="label">Matched Vehicle Capacity</div>
-                <div class="value" style="color: #F7B731; font-weight: bold;">🚛 ${vehicleDetail}</div>
+                <div class="value" style="color: #F7B731; font-weight: bold;">🚛 ${escapeHtml(vehicleDetail)}</div>
               </div>
               ` : ''}
 
@@ -239,7 +260,7 @@ export async function POST(request) {
               <div class="section-title">Special Instructions / Message</div>
               <div class="grid-row">
                 <div class="value" style="background-color: #fafbfc; border: 1px solid #e1e8ed; padding: 10px; border-radius: 4px; font-style: italic; color: #4b566b; font-size: 14px; line-height: 1.5;">
-                  "${shiftingDetails}"
+                  "${escapeHtml(String(shiftingDetails).slice(0, 2000))}"
                 </div>
               </div>
               ` : ''}
@@ -295,16 +316,16 @@ export async function POST(request) {
         return Response.json({ success: true, emailSent: true, provider: 'resend', id: responseData.id, leadId: dbLead?.id });
       } catch (emailErr) {
         console.error('[NOTIFICATIONS ERROR] Resend fetch exception (handled gracefully):', emailErr);
-        return Response.json({ success: true, emailSent: false, warning: emailErr.message, leadId: dbLead?.id });
+        return Response.json({ success: true, emailSent: false, leadId: dbLead?.id });
       }
     } else {
       // Development Fallback - Log lead to server console
       console.warn('========================================================================');
       console.warn(`⚠️ [MOCK EMAIL DELIVERED TO HQ] (RESEND_API_KEY is not configured)`);
       console.warn(`------------------------------------------------------------------------`);
-      console.warn(`Source:      [${source}]`);
-      console.warn(`Customer:    ${name}`);
-      console.warn(`Phone:       ${phone}`);
+      console.warn(`Source:      [${cleanSource}]`);
+      console.warn(`Customer:    ${cleanName}`);
+      console.warn(`Phone:       ${cleanPhoneVal}`);
       console.warn(`Email:       ${cleanEmail}`);
       console.warn(`Route:       ${routeInfo}`);
       console.warn(`Date:        ${formattedDate}`);
@@ -323,7 +344,7 @@ export async function POST(request) {
   } catch (error) {
     console.error('[ROUTE HANDLER ERROR] Failed to process enquiry:', error);
     return Response.json(
-      { success: false, error: `Internal Server Error: ${error.message}` },
+      { success: false, error: 'Internal server error processing enquiry.' },
       { status: 500 }
     );
   }

@@ -36,7 +36,7 @@ try {
 const dbPassword = process.env.SUPABASE_DB_PASSWORD || '';
 
 const config = {
-  host: 'db.sgsaucmxuztrmtiojksa.supabase.co',
+  host: process.env.SUPABASE_DB_HOST || '',
   port: 5432,
   user: 'postgres',
   password: dbPassword,

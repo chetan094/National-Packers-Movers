@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createLead } from '@/lib/supabase';
+import { consumeRateLimit } from '@/lib/rateLimit';
+import { getClientIp } from '@/lib/security';
 import fs from 'fs/promises';
 import path from 'path';
 
@@ -100,6 +102,15 @@ function runLocalRulesEngine(messages, websiteContext) {
 }
 
 export async function POST(req) {
+  const ip = getClientIp(req);
+  const rateCheck = consumeRateLimit(`chat:${ip}`, 25, 10 * 60 * 1000);
+  if (!rateCheck.allowed) {
+    return NextResponse.json(
+      { error: 'Too many chat requests. Please wait a few minutes or call our helpline at +91-9835168368.' },
+      { status: 429 }
+    );
+  }
+
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     console.warn('[AI CHAT] GEMINI_API_KEY is missing in environmental settings. Falling back to connection error message.');
@@ -151,11 +162,29 @@ You must output your response as normal text, but if you have successfully captu
 `;
 
   try {
-    const { messages } = await req.json();
+    const body = await req.json();
+    const rawMessages = body?.messages;
+
+    if (!Array.isArray(rawMessages) || rawMessages.length === 0) {
+      return NextResponse.json({ error: 'Invalid chat message format.' }, { status: 400 });
+    }
+
+    // Bound conversation window and per-turn size to prevent quota/memory abuse
+    const boundedMessages = rawMessages
+      .slice(-20)
+      .filter((msg) => msg && typeof msg.text === 'string' && msg.text.trim().length > 0)
+      .map((msg) => ({
+        sender: msg.sender === 'user' ? 'user' : 'model',
+        text: msg.text.trim().slice(0, 1000)
+      }));
+
+    if (boundedMessages.length === 0) {
+      return NextResponse.json({ error: 'Message text cannot be empty.' }, { status: 400 });
+    }
 
     // Filter out the initial welcome bot message so the message history sent to Gemini
     // always starts with a 'user' role, ensuring correct alternating conversation flow.
-    const filteredMessages = messages.filter((msg, index) => {
+    const filteredMessages = boundedMessages.filter((msg, index) => {
       return msg.sender === 'user' || index > 0;
     });
 

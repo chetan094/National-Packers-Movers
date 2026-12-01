@@ -1,6 +1,8 @@
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { getBlogBySlug, getCustomMetadata, getBlogs } from '@/lib/supabase';
+import { renderSafeMarkdown } from '@/lib/markdown';
+import { safeJsonLd } from '@/lib/security';
 import ReadingProgressBar from './ReadingProgressBar';
 import FaqAccordion from '@/components/FaqAccordion/FaqAccordion';
 import BlogSidebarQuote from '@/components/BlogSidebarQuote/BlogSidebarQuote';
@@ -299,99 +301,25 @@ export default async function BlogPostPage({ params }) {
   const words = blog.content ? blog.content.split(/\s+/).length : 0;
   const readTime = Math.max(1, Math.ceil(words / wordsPerMinute));
 
-  // Simple Markdown Parsing for public render
-  const renderMarkdown = (text) => {
-    if (!text) return '';
-    let html = text
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;');
-
-    // Callout blocks - run before \n\n split
-    html = html.replace(/:::info\r?\n([\s\S]*?)\r?\n:::/g, (match, p1) => {
-      const cleanContent = p1.trim().replace(/\n/g, '<br />');
-      return `<div class="infoCallout">${cleanContent}</div>`;
-    });
-    html = html.replace(/:::warning\r?\n([\s\S]*?)\r?\n:::/g, (match, p1) => {
-      const cleanContent = p1.trim().replace(/\n/g, '<br />');
-      return `<div class="warningCallout">${cleanContent}</div>`;
-    });
-
-    // Headings
-    html = html.replace(/^### (.*$)/gim, '<h3>$1</h3>');
-    html = html.replace(/^## (.*$)/gim, '<h2>$1</h2>');
-    html = html.replace(/^# (.*$)/gim, '<h1>$1</h1>');
-
-    // Inline elements
-    html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-    html = html.replace(/\*(.*?)\*/g, '<em>$1</em>');
-    html = html.replace(/_(.*?)_/g, '<u>$1</u>');
-    html = html.replace(/==(.*?)==/g, '<mark class="goldHighlight">$1</mark>');
-    html = html.replace(/\[(.*?)\]\((.*?)\)/g, '<a href="$2" target="_blank" class="blogLink">$1</a>');
-    html = html.replace(/^\> (.*$)/gim, '<blockquote>$1</blockquote>');
-
-    // Bullet Lists
-    const lines = html.split('\n');
-    let inList = false;
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i].trim();
-      if (line.startsWith('- ') || line.startsWith('* ')) {
-        const itemText = line.substring(2);
-        if (!inList) {
-          lines[i] = '<ul><li>' + itemText + '</li>';
-          inList = true;
-        } else {
-          lines[i] = '<li>' + itemText + '</li>';
-        }
-      } else {
-        if (inList) {
-          lines[i] = '</ul>' + lines[i];
-          inList = false;
-        }
-      }
-    }
-    if (inList) {
-      lines.push('</ul>');
-    }
-    html = lines.join('\n');
-
-    // Paragraphs
-    html = html.split('\n\n').map(p => {
-      const trimmed = p.trim();
-      if (
-        trimmed.startsWith('<h') ||
-        trimmed.startsWith('<ul') ||
-        trimmed.startsWith('<li') ||
-        trimmed.startsWith('<block') ||
-        trimmed.startsWith('</ul') ||
-        trimmed.startsWith('<div') ||
-        trimmed.startsWith('</div')
-      ) {
-        return p;
-      }
-      return `<p>${p.replace(/\n/g, '<br />')}</p>`;
-    }).join('\n');
-
-    return html;
-  };
+  const renderMarkdown = (text) => renderSafeMarkdown(text);
 
   return (
     <div className={styles.articlePage}>
       {/* ── SEO JSON-LD Schemas ────────────────────────── */}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(blogPostingSchema) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(blogPostingSchema) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbSchema) }}
       />
 
       {/* ── SEO JSON-LD HowTo Schema ────────────────────────── */}
       {howToSchema && (
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(howToSchema) }}
+          dangerouslySetInnerHTML={{ __html: safeJsonLd(howToSchema) }}
         />
       )}
 
@@ -399,7 +327,7 @@ export default async function BlogPostPage({ params }) {
       {faqSchema && (
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
+          dangerouslySetInnerHTML={{ __html: safeJsonLd(faqSchema) }}
         />
       )}
 

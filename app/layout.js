@@ -8,6 +8,7 @@ import PageCurtain from '@/components/animations/PageCurtain';
 import GlobalAnimations from '@/components/animations/GlobalAnimations';
 import AnalyticsTracker from '@/components/AnalyticsTracker/AnalyticsTracker';
 import WebMcpRegister from '@/components/WebMcpRegister/WebMcpRegister';
+import { safeJsonLd } from '@/lib/security';
 
 const inter = Inter({ subsets: ['latin'], variable: '--inter', display: 'swap' });
 const rajdhani = Rajdhani({ subsets: ['latin'], weight: ['400', '500', '600', '700'], variable: '--rajdhani', display: 'swap' });
@@ -20,6 +21,7 @@ export const viewport = {
 };
 
 export const metadata = {
+  metadataBase: new URL('https://www.thenationalpackersmovers.com'),
   title: 'National Packers & Movers — Trusted Since 1987 | All India Service',
   description: 'National Packers & Movers — India\'s trusted relocation experts since 1987. Household, Corporate, Industrial & Vehicle relocation across Jharkhand, West Bengal, Bihar, MP, UP, Odisha. Get a free quote today.',
   keywords: 'packers and movers india, national packers movers, household relocation, corporate shifting, industrial transport, vehicle relocation, packers movers dhanbad, packers movers jharkhand',
@@ -106,7 +108,7 @@ export default function RootLayout({ children }) {
       <head>
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(GLOBAL_MOVING_SCHEMA) }}
+          dangerouslySetInnerHTML={{ __html: safeJsonLd(GLOBAL_MOVING_SCHEMA) }}
         />
       </head>
       <body className={`${inter.variable} ${rajdhani.variable} ${barlowCondensed.variable}`}>

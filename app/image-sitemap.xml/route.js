@@ -1,9 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getGalleryImages } from '@/lib/supabase';
 
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const BASE_URL = 'https://www.thenationalpackersmovers.com';
 
 // ─── STATIC FALLBACK PHOTOS ───────────────────────────────────────────────────
@@ -61,32 +58,6 @@ const STATIC_PHOTOS = [
   { src: `${BASE_URL}/photos/secure-vehicle-carrier.jpg`,             title: 'Secure Vehicle Carrier',              caption: 'Specialized vehicle carrier operations loading cars damage-free with secure wheel clamps.' },
   { src: `${BASE_URL}/photos/fragile-packing-standards.jpg`,          title: 'Fragile Packing Standards',           caption: 'Using heavy-duty bubble wrap layers followed by secure tape seals on LED TVs and monitors.' },
 ];
-
-/**
- * Fetches the live gallery images from Supabase.
- * These are the REAL photos uploaded by the admin — hosted on Supabase CDN.
- * Returns [] if Supabase is unreachable or empty.
- */
-async function getSupabaseGalleryImages() {
-  if (!SUPABASE_URL || !(SUPABASE_ANON_KEY || SUPABASE_SERVICE_ROLE_KEY)) return [];
-  try {
-    const key = SUPABASE_SERVICE_ROLE_KEY || SUPABASE_ANON_KEY;
-    const res = await fetch(
-      `${SUPABASE_URL}/rest/v1/gallery_images?order=display_order.asc,created_at.desc`,
-      {
-        headers: {
-          apikey: key,
-          Authorization: `Bearer ${key}`,
-        },
-        next: { revalidate: 60 }, // Re-fetch sitemap every 60 seconds
-      }
-    );
-    if (!res.ok) return [];
-    return await res.json();
-  } catch {
-    return [];
-  }
-}
 
 export async function GET() {
   // Fetch real photos — powered by Hostinger MySQL (with Supabase fallback)

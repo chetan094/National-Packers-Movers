@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { getGalleryImages, createGalleryImage, updateGalleryImage, deleteGalleryImage } from '@/lib/supabase';
 import { checkPermission } from '@/lib/auth';
 
@@ -41,10 +42,14 @@ export async function POST(request) {
       display_order: parseInt(display_order) || 0
     });
 
+    revalidatePath('/gallery');
+    revalidatePath('/');
+    revalidatePath('/branches', 'layout');
+
     return NextResponse.json({ success: true, image: newImage });
   } catch (error) {
     console.error('API POST /api/admin/gallery error:', error);
-    return NextResponse.json({ error: error.message || 'Internal server error' }, { status: 500 });
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
 
@@ -68,10 +73,13 @@ export async function PATCH(request) {
     if (display_order !== undefined) updates.display_order = parseInt(display_order) || 0;
 
     const updated = await updateGalleryImage(id, updates);
+    revalidatePath('/gallery');
+    revalidatePath('/');
+    revalidatePath('/branches', 'layout');
     return NextResponse.json({ success: true, image: updated });
   } catch (error) {
     console.error('API PATCH /api/admin/gallery error:', error);
-    return NextResponse.json({ error: error.message || 'Internal server error' }, { status: 500 });
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
 
@@ -88,9 +96,12 @@ export async function DELETE(request) {
     }
 
     await deleteGalleryImage(id);
+    revalidatePath('/gallery');
+    revalidatePath('/');
+    revalidatePath('/branches', 'layout');
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('API DELETE /api/admin/gallery error:', error);
-    return NextResponse.json({ error: error.message || 'Internal server error' }, { status: 500 });
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

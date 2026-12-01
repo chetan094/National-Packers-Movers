@@ -7,7 +7,7 @@ export const branchesData = {
       keywords: 'packers and movers jharkhand, home shifting services jharkhand, packers movers dhanbad, relocation ranchi, bokaro steel city transport',
       introTitle: 'Moving Jharkhand Safely Since 1987',
       introText: 'With over 38 years of logistics excellence, National Packers & Movers is the premier brand for shifting in Jharkhand. Founded by Debabrata Jhampaty, we started our journey here and have expanded to cover the entire state. From household shifting in Ranchi to heavy industrial transport in Dhanbad and Bokaro, we handle every relocation with our principle of absolute honesty.',
-      cities: ['dhanbad', 'ranchi', 'bokaro', 'jamshedpur', 'deoghar', 'hazaribagh', 'giridih', 'ramgarh', 'chas', 'adityapur', 'medininagar', 'dumka', 'chatra', 'gumla', 'koderma', 'pakur', 'sahibganj', 'simdega', 'latehar', 'khunti', 'saraikela', 'garhwa', 'lohardaga', 'ghatsila', 'phusro', 'katras', 'jharia', 'govindpur', 'dhansar', 'chirkunda', 'sindri', 'jasidih', 'madhupur'],
+      cities: ['dhanbad', 'ranchi', 'bokaro', 'jamshedpur', 'deoghar', 'hazaribagh', 'giridih', 'ramgarh', 'chas', 'adityapur', 'medininagar', 'dumka', 'chatra', 'gumla', 'koderma', 'pakur', 'sahibganj', 'simdega', 'latehar', 'khunti', 'saraikela', 'garhwa', 'lohardaga', 'ghatsila', 'phusro', 'katras', 'jharia', 'govindpur', 'dhansar', 'chirkunda', 'sindri', 'jasidih', 'madhupur', 'chaibasa'],
       stats: [
         { number: 45000, suffix: '+', label: 'Moves in Jharkhand' },
         { number: 38, suffix: '', label: 'Years Trusted Legacy' },

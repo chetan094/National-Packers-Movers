@@ -6,7 +6,7 @@ import { checkPermission } from '@/lib/auth';
 export const dynamic = 'force-dynamic';
 
 async function checkAuth() {
-  const session = (await checkPermission('testimonials')) || (await checkPermission('leads')) || (await checkPermission('admin'));
+  const session = (await checkPermission('reviews')) || (await checkPermission('testimonials'));
   return !!session;
 }
 
@@ -15,8 +15,8 @@ export async function GET() {
     if (!await checkAuth()) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
-    // Fetch all reviews regardless of status
-    const reviews = await getCustomerReviews({ status: 'all', limit: 200 }, true);
+    // Fetch all reviews regardless of status (including private phone for authorized admin staff)
+    const reviews = await getCustomerReviews({ status: 'all', limit: 200, includePrivate: true }, true);
     return NextResponse.json(reviews);
   } catch (error) {
     console.error('API GET /api/admin/reviews error:', error);

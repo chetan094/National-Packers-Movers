@@ -2,9 +2,11 @@ import fs from 'fs/promises';
 import path from 'path';
 import { NextResponse } from 'next/server';
 import { checkPermission } from '@/lib/auth';
+import { detectImageFormatFromBuffer } from '@/lib/security';
 
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+const ALLOWED_EXTENSIONS = new Set(['jpg', 'jpeg', 'png', 'webp', 'avif']);
+const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif']);
+const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5MB limit
 
 /**
  * Converts a human-readable title to a URL-safe filename slug.
@@ -38,23 +40,42 @@ export async function POST(request) {
       return NextResponse.json({ error: 'No file provided' }, { status: 400 });
     }
 
-    // 3. Build SEO-friendly filename from title (or fallback to timestamp)
-    const ext = (file.name || 'image.jpg').split('.').pop().toLowerCase() || 'jpg';
-    let filename;
-
-    if (title && title.trim().length > 0) {
-      const slug = titleToSlug(title);
-      const timestamp = Date.now();
-      filename = `${slug}-${timestamp}.${ext}`;
-    } else {
-      filename = `gallery-photo-${Date.now()}.${ext}`;
+    // 3. File validation (extension, MIME, size)
+    const ext = ((file.name || 'image.jpg').split('.').pop() || 'jpg').toLowerCase();
+    if (!ALLOWED_EXTENSIONS.has(ext)) {
+      return NextResponse.json({ error: 'Invalid file format. Allowed: JPG, PNG, WebP, AVIF.' }, { status: 400 });
     }
 
-    // 4. Convert file to buffer
-    const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
+    if (file.type && !ALLOWED_MIME_TYPES.has(file.type)) {
+      return NextResponse.json({ error: 'Invalid file MIME type. Only images are allowed.' }, { status: 400 });
+    }
 
-    // 5. Save locally to public/photos/ (Self-hosted on Hostinger / Local)
+    if (file.size && file.size > MAX_FILE_SIZE_BYTES) {
+      return NextResponse.json({ error: 'File size exceeds 5MB limit.' }, { status: 400 });
+    }
+
+    // 4. Build SEO-friendly filename from title (or fallback to timestamp)
+    const slug = title && title.trim().length > 0 ? titleToSlug(title) : '';
+    const filename = slug
+      ? `${slug}-${Date.now()}.${ext}`
+      : `gallery-photo-${Date.now()}.${ext}`;
+
+    // 5. Convert file to buffer & verify actual binary magic bytes match extension
+    const bytes = await file.arrayBuffer();
+    if (bytes.byteLength > MAX_FILE_SIZE_BYTES) {
+      return NextResponse.json({ error: 'File buffer exceeds 5MB limit.' }, { status: 400 });
+    }
+    const buffer = Buffer.from(bytes);
+    const detectedFormat = detectImageFormatFromBuffer(buffer);
+    const expectedFamily = ext === 'jpg' ? 'jpeg' : ext;
+    if (!detectedFormat || detectedFormat !== expectedFamily) {
+      return NextResponse.json(
+        { error: 'File contents do not match the declared image format.' },
+        { status: 400 }
+      );
+    }
+
+    // 6. Save locally to public/photos/ (Self-hosted on Hostinger / Local)
     const publicPhotosDir = path.join(process.cwd(), 'public', 'photos');
     await fs.mkdir(publicPhotosDir, { recursive: true });
     const localFilePath = path.join(publicPhotosDir, filename);
@@ -68,30 +89,12 @@ export async function POST(request) {
       await fs.writeFile(path.join(persistentHostingerDir, filename), buffer);
     } catch {}
 
-    // 6. Optional background backup to Supabase (only if credentials still exist)
-    if (SUPABASE_URL && SUPABASE_ANON_KEY) {
-      try {
-        const uploadUrl = `${SUPABASE_URL}/storage/v1/object/blog-images/${filename}`;
-        await fetch(uploadUrl, {
-          method: 'POST',
-          headers: {
-            'apikey': SUPABASE_ANON_KEY,
-            'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
-            'Content-Type': file.type || 'application/octet-stream',
-          },
-          body: buffer,
-        });
-      } catch (backupErr) {
-        console.warn('[UPLOAD BACKUP] Supabase backup upload skipped/failed:', backupErr.message);
-      }
-    }
-
     // 7. Return local self-hosted URL
     const publicUrl = `/photos/${filename}`;
     return NextResponse.json({ url: publicUrl, filename }, { status: 200 });
 
   } catch (error) {
     console.error('Error in POST /api/admin/upload:', error);
-    return NextResponse.json({ error: error.message || 'Internal server error' }, { status: 500 });
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

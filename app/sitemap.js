@@ -24,6 +24,10 @@ export default async function sitemap() {
     '/branches',
     '/routes',
     '/faqs',
+    '/billing-claim-kit',
+    '/track-shipment',
+    '/privacy-policy',
+    '/terms',
   ].map((route) => ({
     url: `${BASE_URL}${route}`,
     lastModified: new Date(),

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { getBlogs, createBlog } from '@/lib/supabase';
 import { checkPermission } from '@/lib/auth';
 
@@ -41,9 +42,13 @@ export async function POST(request) {
       created_at: new Date().toISOString()
     });
 
+    revalidatePath('/blog');
+    if (slug) revalidatePath(`/blog/${slug}`);
+    revalidatePath('/sitemap.xml');
+
     return NextResponse.json(newBlog, { status: 201 });
   } catch (error) {
     console.error('Error in POST /api/blogs:', error);
-    return NextResponse.json({ error: error.message || 'Failed to create blog' }, { status: 500 });
+    return NextResponse.json({ error: 'Failed to create blog' }, { status: 500 });
   }
 }

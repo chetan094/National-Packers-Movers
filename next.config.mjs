@@ -1,4 +1,20 @@
 /** @type {import('next').NextConfig} */
+const isProd = process.env.NODE_ENV === 'production';
+const cspDirectives = [
+  "default-src 'self'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'self'",
+  "object-src 'none'",
+  "script-src 'self' 'unsafe-inline'" + (isProd ? '' : " 'unsafe-eval'") + ' https://www.googletagmanager.com https://www.google-analytics.com',
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "img-src 'self' data: blob: https:",
+  "font-src 'self' data: https://fonts.gstatic.com",
+  "connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://region1.google-analytics.com https://www.googletagmanager.com" + (isProd ? '' : ' ws: wss:'),
+  "frame-src 'self' https://www.google.com https://maps.google.com https://www.youtube.com https://www.youtube-nocookie.com",
+  "media-src 'self' blob:",
+].join('; ');
+
 const nextConfig = {
   // ── Performance & Build Optimization ─────────────────────────────
   compress: true,           // Enable Gzip/Brotli response compression
@@ -10,17 +26,11 @@ const nextConfig = {
 
   // ── Image Optimization ───────────────────────────────────────────
   images: {
-    // Allow next/image to optimize images from external Supabase storage
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: 'sgsaucmxuztrmtiojksa.supabase.co',
-        pathname: '/storage/v1/object/public/**',
-      },
-    ],
+    // All media is self-hosted on sovereign Hostinger storage (/photos/ and /images/)
+    remotePatterns: [],
     // Serve modern compressed formats (AVIF first, WebP fallback)
     formats: ['image/avif', 'image/webp'],
-    // Cache optimized images for 60 days on Vercel CDN
+    // Cache optimized images for 60 days
     minimumCacheTTL: 60 * 60 * 24 * 60,
   },
 
@@ -70,6 +80,10 @@ const nextConfig = {
         source: '/(.*)',
         headers: [
           {
+            key: 'Strict-Transport-Security',
+            value: 'max-age=31536000; includeSubDomains; preload',
+          },
+          {
             key: 'X-Frame-Options',
             value: 'SAMEORIGIN',                        // Prevent clickjacking
           },
@@ -88,6 +102,10 @@ const nextConfig = {
           {
             key: 'X-DNS-Prefetch-Control',
             value: 'on',                                // Speed up DNS lookups
+          },
+          {
+            key: 'Content-Security-Policy',
+            value: cspDirectives,
           },
         ],
       },
@@ -117,6 +135,19 @@ const nextConfig = {
   // ── 301 Permanent SEO Redirects ──────────────────────────────────
   async redirects() {
     return [
+      // Apex to WWW 301 Canonical Redirect
+      {
+        source: '/:path*',
+        has: [
+          {
+            type: 'host',
+            value: 'thenationalpackersmovers.com',
+          },
+        ],
+        destination: 'https://www.thenationalpackersmovers.com/:path*',
+        permanent: true,
+      },
+
       // Duplicate city aliases -> canonical branch pages
       { source: '/branches/jharkhand/kodarma', destination: '/branches/jharkhand/koderma', permanent: true },
       { source: '/branches/jharkhand/sahebganj', destination: '/branches/jharkhand/sahibganj', permanent: true },

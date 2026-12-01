@@ -40,7 +40,8 @@ export const ALL_STATES_MAP = {
       { slug: 'chirkunda', name: 'Chirkunda' },
       { slug: 'sindri', name: 'Sindri' },
       { slug: 'jasidih', name: 'Jasidih' },
-      { slug: 'madhupur', name: 'Madhupur' }
+      { slug: 'madhupur', name: 'Madhupur' },
+      { slug: 'chaibasa', name: 'Chaibasa' }
     ]
   },
   'west-bengal': {

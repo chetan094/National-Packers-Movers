@@ -2,10 +2,11 @@ import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { getAdminUser, verifyPasswordHash, safeCompare, signSession } from '@/lib/auth';
 import { checkRateLimit, recordFailedAttempt, clearRateLimit } from '@/lib/rateLimit';
+import { getClientIp } from '@/lib/security';
 
 export async function POST(request) {
   try {
-    const ip = request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || '127.0.0.1';
+    const ip = getClientIp(request);
     const rateCheck = checkRateLimit(ip, 5, 15 * 60 * 1000); // 5 attempts per 15 mins
 
     if (!rateCheck.allowed) {
@@ -60,7 +61,7 @@ export async function POST(request) {
         const session = {
           username: 'admin',
           role: 'admin',
-          permissions: { blogs: true, tracking: true, leads: true, analytics: true, seo: true, gallery: true },
+          permissions: { blogs: true, tracking: true, leads: true, analytics: true, seo: true, gallery: true, reviews: true },
           full_name: 'Master Admin'
         };
         const token = signSession(session);

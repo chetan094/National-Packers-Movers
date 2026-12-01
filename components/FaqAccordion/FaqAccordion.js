@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
+import { safeJsonLd } from '@/lib/sanitize';
 
 export default function FaqAccordion({
   faqs,
@@ -103,7 +104,7 @@ export default function FaqAccordion({
       {faqSchema && (
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
+          dangerouslySetInnerHTML={{ __html: safeJsonLd(faqSchema) }}
         />
       )}
       {faqs.map((faq, i) => {

@@ -2,6 +2,7 @@ import Link from 'next/link';
 import styles from './page.module.css';
 import BillingClaimForm from '@/components/BillingClaimForm/BillingClaimForm';
 import { getCustomMetadata } from '@/lib/supabase';
+import { safeJsonLd } from '@/lib/security';
 
 export async function generateMetadata() {
   const path = '/billing-claim-kit';
@@ -70,7 +71,7 @@ export default function BillingClaimKitPage() {
       {/* ── FAQ Structured Schema ── */}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(faqSchema) }}
       />
       {/* ── HERO ── */}
       <section className={styles.hero}>

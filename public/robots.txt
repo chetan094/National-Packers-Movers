@@ -1,8 +1,0 @@
-User-agent: *
-Allow: /
-Disallow: /admin/
-
-Content-Signal: search=yes, ai-train=no
-
-Sitemap: https://www.thenationalpackersmovers.com/sitemap.xml
-Sitemap: https://www.thenationalpackersmovers.com/image-sitemap.xml

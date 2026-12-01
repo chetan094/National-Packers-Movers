@@ -1,10 +1,22 @@
 import { createAnalyticsEvent } from '@/lib/supabase';
 import { NextResponse } from 'next/server';
+import { consumeRateLimit } from '@/lib/rateLimit';
+import { getClientIp, isPrivateOrReservedIp } from '@/lib/security';
 
 export async function POST(req) {
   try {
-    // Parse request body
+    const ip = getClientIp(req);
+    const rateCheck = consumeRateLimit(`analytics:${ip}`, 120, 60 * 1000);
+    if (!rateCheck.allowed) {
+      return NextResponse.json({ error: 'Rate limit exceeded' }, { status: 429 });
+    }
+
+    // Parse and validate request body
     const body = await req.json();
+    if (!body || typeof body !== 'object' || typeof body.event_type !== 'string' || typeof body.page_path !== 'string' || typeof body.session_id !== 'string') {
+      return NextResponse.json({ error: 'Invalid analytics payload' }, { status: 400 });
+    }
+
     const userAgent = req.headers.get('user-agent') || '';
     
     // Basic regex classification for user device types
@@ -15,12 +27,6 @@ export async function POST(req) {
       deviceType = 'tablet';
     }
     
-    // Extract client IP address
-    let ip = req.headers.get('x-forwarded-for') || req.headers.get('x-real-ip') || '127.0.0.1';
-    if (ip.includes(',')) {
-      ip = ip.split(',')[0].trim();
-    }
-    
     // Check Vercel location headers first
     const vercelCity = req.headers.get('x-vercel-ip-city') || '';
     const vercelRegion = req.headers.get('x-vercel-ip-country-region') || '';
@@ -28,15 +34,15 @@ export async function POST(req) {
     
     let location = 'Unknown';
     if (vercelCity || vercelRegion) {
-      location = `${vercelCity}${vercelCity && vercelRegion ? ', ' : ''}${vercelRegion}${vercelCountry ? ` (${vercelCountry})` : ''}`;
-    } else if (ip !== '127.0.0.1' && ip !== '::1' && !ip.startsWith('192.168.') && !ip.startsWith('10.')) {
-      // Fallback: Query public geolocation lookup
+      location = `${vercelCity}${vercelCity && vercelRegion ? ', ' : ''}${vercelRegion}${vercelCountry ? ` (${vercelCountry})` : ''}`.slice(0, 120);
+    } else if (!isPrivateOrReservedIp(ip)) {
+      // Fallback: Query public geolocation lookup only with verified public IP
       try {
-        const geoRes = await fetch(`http://ip-api.com/json/${ip}`, { signal: AbortSignal.timeout(2000) });
+        const geoRes = await fetch(`http://ip-api.com/json/${encodeURIComponent(ip)}`, { signal: AbortSignal.timeout(2000) });
         if (geoRes.ok) {
           const geoData = await geoRes.json();
           if (geoData.status === 'success') {
-            location = `${geoData.city}, ${geoData.regionName || geoData.region} (${geoData.countryCode})`;
+            location = `${geoData.city}, ${geoData.regionName || geoData.region} (${geoData.countryCode})`.slice(0, 120);
           }
         }
       } catch (e) {
@@ -46,13 +52,13 @@ export async function POST(req) {
       location = 'Localhost';
     }
     
-    // Save record to database
+    // Save record to database with bounded string sizes
     await createAnalyticsEvent({
-      event_type: body.event_type,
-      event_name: body.event_name,
-      page_path: body.page_path,
-      session_id: body.session_id,
-      referrer: body.referrer || null,
+      event_type: body.event_type.trim().slice(0, 50),
+      event_name: typeof body.event_name === 'string' ? body.event_name.trim().slice(0, 200) : null,
+      page_path: body.page_path.trim().slice(0, 300),
+      session_id: body.session_id.trim().slice(0, 100),
+      referrer: typeof body.referrer === 'string' ? body.referrer.trim().slice(0, 500) : null,
       device_type: deviceType,
       ip_address: ip,
       visitor_location: location
@@ -61,6 +67,6 @@ export async function POST(req) {
     return NextResponse.json({ success: true }, { status: 201 });
   } catch (err) {
     console.error('Error inserting analytics event:', err);
-    return NextResponse.json({ error: err.message }, { status: 500 });
+    return NextResponse.json({ error: 'Failed to record analytics event' }, { status: 500 });
   }
 }

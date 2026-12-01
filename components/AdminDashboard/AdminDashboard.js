@@ -4,6 +4,9 @@ import { useRouter } from 'next/navigation';
 import styles from '@/app/admin/dashboard/page.module.css';
 import { branchesData } from '@/data/branchesData';
 import ReviewsManager from './ReviewsManager';
+import WebpOptimizerCard from './WebpOptimizerCard';
+import { compressImageToWebP, formatBytes } from '@/lib/imageCompressor';
+import { renderSafeMarkdown } from '@/lib/markdown';
 
 const STATE_CITIES_SEO = {
   'jharkhand': [
@@ -209,6 +212,7 @@ export default function AdminDashboard() {
   // Image upload states
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
+  const [blogUploadStats, setBlogUploadStats] = useState(null);
 
   // Delete modal states
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
@@ -355,6 +359,7 @@ export default function AdminDashboard() {
   const [savingImage, setSavingImage] = useState(false);
   const [uploadingGallery, setUploadingGallery] = useState(false);
   const [uploadGalleryError, setUploadGalleryError] = useState('');
+  const [galleryUploadStats, setGalleryUploadStats] = useState(null);
 
   // Settings & multi-user states
   const [currentUser, setCurrentUser] = useState(null);
@@ -374,7 +379,8 @@ export default function AdminDashboard() {
     leads: false,
     analytics: false,
     seo: false,
-    gallery: false
+    gallery: false,
+    reviews: false
   });
 
   const [dbTableMissing, setDbTableMissing] = useState(false);
@@ -485,7 +491,8 @@ export default function AdminDashboard() {
           leads: false,
           analytics: false,
           seo: false,
-          gallery: false
+          gallery: false,
+          reviews: false
         });
         fetchUsers();
       } else {
@@ -849,6 +856,7 @@ export default function AdminDashboard() {
       if (currentUser.permissions?.analytics) allowed.push('analytics');
       if (currentUser.permissions?.seo) allowed.push('seo');
       if (currentUser.permissions?.gallery) allowed.push('gallery');
+      if (currentUser.permissions?.reviews) allowed.push('reviews');
       
       if (allowed.length > 0 && !allowed.includes(activeTab)) {
         setActiveTab(allowed[0]);
@@ -1680,84 +1688,70 @@ export default function AdminDashboard() {
     }
   }, [activeTab, authorized]);
 
-  // Client-Side Canvas Image Auto-Compression helper (.webp preferred for Google speed ranking)
-  const compressImageClient = (file, maxWidth = 1200, quality = 0.82) => {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.readAsDataURL(file);
-      reader.onload = (event) => {
-        const img = new Image();
-        img.src = event.target.result;
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          let width = img.width;
-          let height = img.height;
+  // Shared crisp-KB WebP compressor + server upload pipeline for Blogs & Gallery
+  const uploadCompressedAsset = async ({
+    e,
+    title: assetTitle,
+    maxWidth = 1200,
+    targetMaxKB = 220,
+    setUploadingState,
+    setErrorState,
+    setUrlState,
+    setStatsState,
+  }) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
 
-          if (width > maxWidth) {
-            const ratio = maxWidth / width;
-            width = maxWidth;
-            height = height * ratio;
-          }
+    if (!file.type.startsWith('image/')) {
+      setErrorState('Only image files are allowed.');
+      return;
+    }
+    if (file.size > 25 * 1024 * 1024) {
+      setErrorState('Image size must be less than 25MB.');
+      return;
+    }
 
-          canvas.width = width;
-          canvas.height = height;
+    setUploadingState(true);
+    setErrorState('');
+    setStatsState(null);
 
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, width, height);
+    try {
+      const result = await compressImageToWebP(file, { maxWidth, targetMaxKB });
+      const formData = new FormData();
+      formData.append('file', result.file);
+      if (assetTitle && assetTitle.trim()) {
+        formData.append('title', assetTitle);
+      }
 
-          // Try WebP first for optimal Google performance, fallback to JPEG if needed
-          const exportWebP = () => {
-            canvas.toBlob(
-              (blob) => {
-                if (blob) {
-                  let filename = file.name;
-                  const lastDot = filename.lastIndexOf('.');
-                  if (lastDot !== -1) {
-                    filename = filename.substring(0, lastDot);
-                  }
-                  const compressedFile = new File([blob], filename + ".webp", {
-                    type: 'image/webp',
-                    lastModified: Date.now()
-                  });
-                  resolve(compressedFile);
-                } else {
-                  exportJPEG();
-                }
-              },
-              'image/webp',
-              quality
-            );
-          };
+      const res = await fetch('/api/admin/upload', {
+        method: 'POST',
+        body: formData,
+      });
 
-          const exportJPEG = () => {
-            canvas.toBlob(
-              (blob) => {
-                if (blob) {
-                  let filename = file.name;
-                  const lastDot = filename.lastIndexOf('.');
-                  if (lastDot !== -1) {
-                    filename = filename.substring(0, lastDot);
-                  }
-                  const compressedFile = new File([blob], filename + ".jpg", {
-                    type: 'image/jpeg',
-                    lastModified: Date.now()
-                  });
-                  resolve(compressedFile);
-                } else {
-                  reject(new Error('Canvas compression failed'));
-                }
-              },
-              'image/jpeg',
-              quality
-            );
-          };
-
-          exportWebP();
-        };
-        img.onerror = (err) => reject(err);
-      };
-      reader.onerror = (err) => reject(err);
-    });
+      if (res.ok) {
+        const data = await res.json();
+        setUrlState(data.url);
+        setStatsState({
+          originalSize: result.originalSize,
+          compressedSize: result.compressedSize,
+          originalFormat: (file.type.split('/')[1] || 'IMG').toUpperCase(),
+          outputFormat: result.format,
+          savedPercent: result.savedPercent,
+          outputWidth: result.outputWidth,
+          outputHeight: result.outputHeight,
+          qualityUsed: Math.round(result.qualityUsed * 100),
+        });
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        setErrorState(errData.error || 'Failed to upload image.');
+      }
+    } catch (error) {
+      console.error('Compressed image upload failed:', error);
+      setErrorState('Compression or upload failed. Please try another JPG, PNG, or WebP file.');
+    } finally {
+      setUploadingState(false);
+    }
   };
 
   const fetchGalleryImages = async () => {
@@ -1786,52 +1780,17 @@ export default function AdminDashboard() {
     }
   }, [activeTab, authorized]);
 
-  const handleGalleryImageUpload = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    if (!file.type.startsWith('image/')) {
-      setUploadGalleryError('Only image files are allowed.');
-      return;
-    }
-    if (file.size > 25 * 1024 * 1024) {
-      setUploadGalleryError('Image size must be less than 25MB.');
-      return;
-    }
-
-    setUploadingGallery(true);
-    setUploadGalleryError('');
-
-    try {
-      console.log(`Original gallery image size: ${(file.size / 1024 / 1024).toFixed(2)} MB`);
-      const compressedFile = await compressImageClient(file, 1200, 0.85);
-      console.log(`Compressed gallery image size: ${(compressedFile.size / 1024).toFixed(1)} KB`);
-
-      const formData = new FormData();
-      formData.append('file', compressedFile);
-      if (imageTitle && imageTitle.trim()) {
-        formData.append('title', imageTitle);
-      }
-
-      const res = await fetch('/api/admin/upload', {
-        method: 'POST',
-        body: formData,
-      });
-
-      if (res.ok) {
-        const data = await res.json();
-        setImageSrc(data.url);
-      } else {
-        const errData = await res.json();
-        setUploadGalleryError(errData.error || 'Failed to upload image.');
-      }
-    } catch (error) {
-      console.error('Gallery image upload failed:', error);
-      setUploadGalleryError('Network error occurred during image upload.');
-    } finally {
-      setUploadingGallery(false);
-    }
-  };
+  const handleGalleryImageUpload = (e) =>
+    uploadCompressedAsset({
+      e,
+      title: imageTitle,
+      maxWidth: 1200,
+      targetMaxKB: 220,
+      setUploadingState: setUploadingGallery,
+      setErrorState: setUploadGalleryError,
+      setUrlState: setImageSrc,
+      setStatsState: setGalleryUploadStats,
+    });
 
   const handleGalleryFormSubmit = async (e) => {
     e.preventDefault();
@@ -1894,6 +1853,7 @@ export default function AdminDashboard() {
     setImageOrder(img.display_order || 0);
     setGalleryError('');
     setGallerySuccess('');
+    setGalleryUploadStats(null);
   };
 
   const resetGalleryForm = () => {
@@ -1904,6 +1864,7 @@ export default function AdminDashboard() {
     setImageSrc('');
     setImageOrder(0);
     setUploadGalleryError('');
+    setGalleryUploadStats(null);
   };
 
   const fetchShipments = async () => {
@@ -2325,6 +2286,7 @@ export default function AdminDashboard() {
     setFaqs(blog.faqs || []);
     setFormError('');
     setFormSuccess('');
+    setBlogUploadStats(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -2351,52 +2313,17 @@ export default function AdminDashboard() {
     }
   };
 
-  const handleImageUpload = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    if (!file.type.startsWith('image/')) {
-      setUploadError('Only image files are allowed.');
-      return;
-    }
-    if (file.size > 25 * 1024 * 1024) {
-      setUploadError('Image size must be less than 25MB.');
-      return;
-    }
-
-    setUploading(true);
-    setUploadError('');
-
-    try {
-      console.log(`Original blog image size: ${(file.size / 1024 / 1024).toFixed(2)} MB`);
-      const compressedFile = await compressImageClient(file, 1200, 0.85);
-      console.log(`Compressed blog image size: ${(compressedFile.size / 1024).toFixed(1)} KB`);
-
-      const formData = new FormData();
-      formData.append('file', compressedFile);
-      if (title && title.trim()) {
-        formData.append('title', title);
-      }
-
-      const res = await fetch('/api/admin/upload', {
-        method: 'POST',
-        body: formData,
-      });
-
-      if (res.ok) {
-        const data = await res.json();
-        setImageUrl(data.url);
-      } else {
-        const errData = await res.json();
-        setUploadError(errData.error || 'Failed to upload image.');
-      }
-    } catch (error) {
-      console.error('Image upload failed:', error);
-      setUploadError('Network error occurred during image upload.');
-    } finally {
-      setUploading(false);
-    }
-  };
+  const handleImageUpload = (e) =>
+    uploadCompressedAsset({
+      e,
+      title,
+      maxWidth: 1400,
+      targetMaxKB: 240,
+      setUploadingState: setUploading,
+      setErrorState: setUploadError,
+      setUrlState: setImageUrl,
+      setStatsState: setBlogUploadStats,
+    });
 
   const resetForm = () => {
     setEditingBlogId(null);
@@ -2408,6 +2335,7 @@ export default function AdminDashboard() {
     setContent('');
     setFaqs([]);
     setUploadError('');
+    setBlogUploadStats(null);
   };
 
   const insertFormat = (type) => {
@@ -2480,79 +2408,10 @@ export default function AdminDashboard() {
     }, 10);
   };
 
-  // Simple Markdown Parsing for Preview Panel
+  // Simple Markdown Parsing for Preview Panel (delegated to shared XSS-safe parser)
   const renderMarkdown = (text) => {
     if (!text) return '<p style="color:var(--gray-500)">No content written yet. Use the editor to see real-time formatting preview.</p>';
-
-    let html = text
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;');
-
-    // Callout blocks - run before \n\n split
-    html = html.replace(/:::info\r?\n([\s\S]*?)\r?\n:::/g, (match, p1) => {
-      const cleanContent = p1.trim().replace(/\n/g, '<br />');
-      return `<div class="infoCallout">${cleanContent}</div>`;
-    });
-    html = html.replace(/:::warning\r?\n([\s\S]*?)\r?\n:::/g, (match, p1) => {
-      const cleanContent = p1.trim().replace(/\n/g, '<br />');
-      return `<div class="warningCallout">${cleanContent}</div>`;
-    });
-
-    // Headings
-    html = html.replace(/^### (.*$)/gim, '<h3>$1</h3>');
-    html = html.replace(/^## (.*$)/gim, '<h2>$1</h2>');
-    html = html.replace(/^# (.*$)/gim, '<h1>$1</h1>');
-
-    // Inline elements
-    html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-    html = html.replace(/\*(.*?)\*/g, '<em>$1</em>');
-    html = html.replace(/_(.*?)_/g, '<u>$1</u>');
-    html = html.replace(/==(.*?)==/g, '<mark class="goldHighlight">$1</mark>');
-    html = html.replace(/\[(.*?)\]\((.*?)\)/g, '<a href="$2" target="_blank" class="blogLink">$1</a>');
-    html = html.replace(/^\> (.*$)/gim, '<blockquote>$1</blockquote>');
-
-    const lines = html.split('\n');
-    let inList = false;
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i].trim();
-      if (line.startsWith('- ') || line.startsWith('* ')) {
-        const itemText = line.substring(2);
-        if (!inList) {
-          lines[i] = '<ul><li>' + itemText + '</li>';
-          inList = true;
-        } else {
-          lines[i] = '<li>' + itemText + '</li>';
-        }
-      } else {
-        if (inList) {
-          lines[i] = '</ul>' + lines[i];
-          inList = false;
-        }
-      }
-    }
-    if (inList) {
-      lines.push('</ul>');
-    }
-    html = lines.join('\n');
-
-    html = html.split('\n\n').map(p => {
-      const trimmed = p.trim();
-      if (
-        trimmed.startsWith('<h') ||
-        trimmed.startsWith('<ul') ||
-        trimmed.startsWith('<li') ||
-        trimmed.startsWith('<block') ||
-        trimmed.startsWith('</ul') ||
-        trimmed.startsWith('<div') ||
-        trimmed.startsWith('</div')
-      ) {
-        return p;
-      }
-      return `<p>${p.replace(/\n/g, '<br />')}</p>`;
-    }).join('\n');
-
-    return html;
+    return renderSafeMarkdown(text);
   };
 
   const filteredShipments = shipments.filter(ship => {
@@ -3337,7 +3196,7 @@ export default function AdminDashboard() {
                       🖼️ Media Gallery
                     </button>
                   )}
-                  {(currentUser?.role === 'admin' || currentUser?.permissions?.reviews || true) && (
+                  {(currentUser?.role === 'admin' || currentUser?.permissions?.reviews) && (
                     <button
                       type="button"
                       className={`${styles.subNavItem} ${activeTab === 'reviews' ? styles.subNavItemActive : ''}`}
@@ -3547,6 +3406,11 @@ export default function AdminDashboard() {
                           </label>
                         </div>
                         {uploadError && <p className={styles.uploadErrorMsg}>⚠️ {uploadError}</p>}
+                        {blogUploadStats && (
+                          <p style={{ margin: '0.45rem 0 0', fontSize: '0.8rem', color: '#4ade80', fontWeight: 600 }}>
+                            ⚡ Auto-Compressed: {formatBytes(blogUploadStats.originalSize)} {blogUploadStats.originalFormat} → {formatBytes(blogUploadStats.compressedSize)} {blogUploadStats.outputFormat} ({blogUploadStats.savedPercent}% saved · {blogUploadStats.outputWidth}×{blogUploadStats.outputHeight} · Q{blogUploadStats.qualityUsed}%)
+                          </p>
+                        )}
                       </div>
                     </div>
 
@@ -4957,6 +4821,11 @@ export default function AdminDashboard() {
                           </label>
                         </div>
                         {uploadGalleryError && <p className={styles.uploadErrorMsg}>⚠️ {uploadGalleryError}</p>}
+                        {galleryUploadStats && (
+                          <p style={{ margin: '0.45rem 0 0', fontSize: '0.8rem', color: '#4ade80', fontWeight: 600 }}>
+                            ⚡ Auto-Compressed: {formatBytes(galleryUploadStats.originalSize)} {galleryUploadStats.originalFormat} → {formatBytes(galleryUploadStats.compressedSize)} {galleryUploadStats.outputFormat} ({galleryUploadStats.savedPercent}% saved · {galleryUploadStats.outputWidth}×{galleryUploadStats.outputHeight} · Q{galleryUploadStats.qualityUsed}%)
+                          </p>
+                        )}
                       </div>
                     </div>
 
@@ -5019,6 +4888,9 @@ export default function AdminDashboard() {
                 </div>
               </div>
             </div>
+
+            {/* Standalone WebP Image Optimizer Tool */}
+            <WebpOptimizerCard styles={styles} />
 
             {/* Gallery Images List Panel */}
             <section className={styles.listSection}>
@@ -6555,7 +6427,8 @@ export default function AdminDashboard() {
                                 { key: 'blogs', label: 'Blogs Manager 📰' },
                                 { key: 'analytics', label: 'Analytics Dashboard 📊' },
                                 { key: 'seo', label: 'SEO Settings 🔍' },
-                                { key: 'gallery', label: 'Media Gallery 🖼️' }
+                                { key: 'gallery', label: 'Media Gallery 🖼️' },
+                                { key: 'reviews', label: 'Customer Reviews ⭐' }
                               ].map(perm => (
                                 <label key={perm.key} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', color: 'var(--gray-300)', fontSize: '0.85rem' }}>
                                   <input
@@ -6730,7 +6603,8 @@ export default function AdminDashboard() {
                       { key: 'blogs', label: 'Blogs Manager 📰' },
                       { key: 'analytics', label: 'Analytics Dashboard 📊' },
                       { key: 'seo', label: 'SEO Settings 🔍' },
-                      { key: 'gallery', label: 'Media Gallery 🖼️' }
+                      { key: 'gallery', label: 'Media Gallery 🖼️' },
+                      { key: 'reviews', label: 'Customer Reviews ⭐' }
                     ].map(perm => (
                       <label key={perm.key} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', color: 'var(--gray-300)', fontSize: '0.82rem' }}>
                         <input

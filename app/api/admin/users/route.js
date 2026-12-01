@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { checkPermission, getAllAdminUsers, createAdminUser, updateAdminUser, deleteAdminUser } from '@/lib/auth';
+import { checkPermission, getAllAdminUsers, createAdminUser, updateAdminUser, deleteAdminUser, sanitizePermissions } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,14 +18,13 @@ export async function GET() {
       return NextResponse.json({ error: 'DB table admin_users not found', code: 'TABLE_NOT_FOUND' }, { status: 404 });
     }
     
-    // Hide password_hash and salt from client response for security
+    // Hide password_hash, salt, and raw_password from client response for security
     const sanitizedUsers = users.map(u => ({
       id: u.id,
       username: u.username,
       role: u.role,
       permissions: u.permissions,
       full_name: u.full_name,
-      raw_password: u.raw_password,
       created_at: u.created_at
     }));
     
@@ -49,8 +48,13 @@ export async function POST(request) {
     if (!username || !password) {
       return NextResponse.json({ error: 'Missing phone number or password parameters' }, { status: 400 });
     }
+    if (typeof password !== 'string' || password.length < 8) {
+      return NextResponse.json({ error: 'Password must be at least 8 characters long' }, { status: 400 });
+    }
+    const safeRole = role === 'admin' ? 'admin' : 'staff';
+    const safePermissions = sanitizePermissions(permissions);
     
-    const success = await createAdminUser(username, password, role, permissions, fullName || '');
+    const success = await createAdminUser(username, password, safeRole, safePermissions, fullName || '');
     if (success) {
       return NextResponse.json({ success: true });
     }
@@ -71,8 +75,17 @@ export async function PATCH(request) {
     const body = await request.json();
     const { id, updates } = body;
     
-    if (!id || !updates) {
+    if (!id || !updates || typeof updates !== 'object' || Array.isArray(updates)) {
       return NextResponse.json({ error: 'Missing user id or updates parameters' }, { status: 400 });
+    }
+    if (updates.password !== undefined && (typeof updates.password !== 'string' || updates.password.length < 8)) {
+      return NextResponse.json({ error: 'New password must be at least 8 characters long' }, { status: 400 });
+    }
+    if (updates.role !== undefined && updates.role !== 'admin' && updates.role !== 'staff') {
+      return NextResponse.json({ error: 'Invalid role specified' }, { status: 400 });
+    }
+    if (session.id && session.id === id && updates.role && updates.role !== 'admin') {
+      return NextResponse.json({ error: 'Cannot demote your own administrator role' }, { status: 400 });
     }
     
     const success = await updateAdminUser(id, updates);

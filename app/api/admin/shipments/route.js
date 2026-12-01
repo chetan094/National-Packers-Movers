@@ -76,7 +76,7 @@ export async function POST(request) {
         { status: 409 }
       );
     }
-    return NextResponse.json({ error: errorMsg || 'Internal server error' }, { status: 500 });
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
 
@@ -96,7 +96,7 @@ export async function PATCH(request) {
     return NextResponse.json({ success: true, shipment: updated });
   } catch (error) {
     console.error('API PATCH /api/admin/shipments error:', error);
-    return NextResponse.json({ error: error.message || 'Internal server error' }, { status: 500 });
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
 
@@ -116,6 +116,6 @@ export async function DELETE(request) {
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('API DELETE /api/admin/shipments error:', error);
-    return NextResponse.json({ error: error.message || 'Internal server error' }, { status: 500 });
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

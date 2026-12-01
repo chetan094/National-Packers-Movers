@@ -3,12 +3,15 @@ update_supabase_gallery_srcs.py
 Updates every gallery_images record in Supabase from old filename → new filename.
 Run once only.
 """
+import os
 import urllib.request
 import json
 import time
 
-SUPABASE_URL = "https://sgsaucmxuztrmtiojksa.supabase.co"
-ANON_KEY     = "sb_publishable_tRQxgxH3vLbRJkAXdWVk9w_hPqGG3I7"
+SUPABASE_URL = os.environ.get("NEXT_PUBLIC_SUPABASE_URL")
+ANON_KEY = os.environ.get("NEXT_PUBLIC_SUPABASE_ANON_KEY")
+if not SUPABASE_URL or not ANON_KEY:
+    raise RuntimeError("Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY before running.")
 
 # Complete old → new mapping (same as rename_gallery_photos.py)
 RENAME_MAP = {

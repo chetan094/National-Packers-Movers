@@ -1,3 +1,5 @@
+import fs from 'fs';
+import path from 'path';
 import Link from 'next/link';
 import { branchesData } from '@/data/branchesData';
 import { ratesData } from '@/data/ratesData';
@@ -15,6 +17,7 @@ import { getGalleryImages } from '@/lib/supabase';
 import PsuCalloutCard from '@/components/PsuCalloutCard/PsuCalloutCard';
 import { getCityLocalData } from '@/data/cityLocalData';
 import { getCorridorReviews } from '@/lib/corridorReviews';
+import { safeJsonLd } from '@/lib/security';
 
 
 
@@ -229,10 +232,30 @@ export default async function BranchPage({ data, isCity = false, stateData = nul
     ? (COORDINATES_MAP[cityKey] || COORDINATES_MAP[stateSlug] || { lat: 23.7957, lon: 86.4304 })
     : (COORDINATES_MAP[stateSlug] || { lat: 23.7957, lon: 86.4304 });
 
-  // Cover image with fallback system
-  const initialImage = isCity 
-    ? `/images/branches/${stateSlug}-${cityKey}.jpg`
-    : `/images/branches/${stateSlug}.jpg`;
+  // Dynamically discover branch photo assets on disk (avoids 404 client-side waterfall)
+  let availableBranchImages;
+  try {
+    const branchesImgDir = path.join(process.cwd(), 'public', 'images', 'branches');
+    availableBranchImages = new Set(fs.readdirSync(branchesImgDir));
+  } catch {
+    availableBranchImages = new Set(['default.jpg']);
+  }
+
+  const findBranchAsset = (baseName) => {
+    for (const ext of ['webp', 'jpg', 'jpeg', 'png']) {
+      const candidate = `${baseName}.${ext}`;
+      if (availableBranchImages.has(candidate)) {
+        return `/images/branches/${candidate}`;
+      }
+    }
+    return null;
+  };
+
+  const initialImage =
+    (isCity && cityKey ? findBranchAsset(`${stateSlug}-${cityKey}`) : null) ||
+    findBranchAsset(stateSlug) ||
+    findBranchAsset('default') ||
+    '/images/branches/default.jpg';
 
   // Aggregate and dynamically localize testimonials (Min 4, Max 6)
   const displayTestimonials = (() => {
@@ -538,19 +561,19 @@ export default async function BranchPage({ data, isCity = false, stateData = nul
       {/* ── SEO JSON-LD Schemas ───────────────────────────── */}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(faqSchema) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(movingCompanySchema) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(movingCompanySchema) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(relocationServiceSchema) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(relocationServiceSchema) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbSchema) }}
       />
 
       {/* ── HERO SECTION ──────────────────────────────────── */}

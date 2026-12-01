@@ -5,6 +5,7 @@ import TestimonialsFeed from '@/components/TestimonialsFeed/TestimonialsFeed';
 import TestimonialsForms from '@/components/TestimonialsForms/TestimonialsForms';
 import YouTubePlayer from '@/components/YouTubePlayer/YouTubePlayer';
 import { getCustomMetadata, getCustomerReviews } from '@/lib/supabase';
+import { safeJsonLd } from '@/lib/security';
 
 // Revalidate public testimonials page every 30s
 export const revalidate = 30;
@@ -200,7 +201,7 @@ export default async function TestimonialsPage() {
       {/* Dynamic SEO JSON-LD Reviews Schema */}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(testimonialsSchema) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(testimonialsSchema) }}
       />
 
       {/* ── HERO BANNER ──────────────────────────────────── */}

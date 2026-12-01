@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react';
 import styles from '@/app/gallery/page.module.css';
 import { trackEvent } from '@/lib/analytics';
+import SafeImg from '@/components/SafeImg/SafeImg';
 
 const PHOTOS = [
   // Page 1 (0-7)
@@ -136,7 +137,7 @@ export default function GalleryGrid({ photos = [] }) {
                       }}
                     >
                       <div className={styles.imageWrap}>
-                        <img
+                        <SafeImg
                           src={photo.src}
                           alt={photo.alt}
                           className={styles.gridImg}
@@ -233,8 +234,8 @@ export default function GalleryGrid({ photos = [] }) {
             ‹
           </button>
 
-          <div className={styles.lightboxContent} onClick={(e) => e.stopPropagation()}>
-            <img
+          <div key={photosToRender[activePhoto].src} className={styles.lightboxContent} onClick={(e) => e.stopPropagation()}>
+            <SafeImg
               src={photosToRender[activePhoto].src}
               alt={photosToRender[activePhoto].alt}
               className={styles.lightboxImg}
