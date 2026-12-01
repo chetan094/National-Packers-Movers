@@ -37,9 +37,14 @@
    - Added verified TLS (`ssl: { rejectUnauthorized: true }`) for `*.hstgr.io` connections in [lib/db.js](file:///d:/NPM-Website/npm-website/lib/db.js#L28) and verified live MySQL TLS handshake (`TLS_AES_256_GCM_SHA384`), full build (`221/221` pages in `13.6s`), and live smoke suite (`ALL_SECURITY_AND_SMOKE_TESTS_PASSED`).
    - With explicit user approval, synced all `14` environment variable keys from `.env.local` (including `SESSION_SECRET`) to Hostinger via MCP (`hosting_nodejs_replace-environment-variables`), verified all `14` keys on Hostinger (`hosting_nodejs_list-environment-variables`), and verified live domain uptime (`200` on `/`, `/branches/jharkhand/dhanbad`, `/api/reviews?limit=1`).
 
-6. **Verification:**
-   - `npm run build`: compiled in `2.1s`, generated `221/221` static pages cleanly in `13.6s`.
-   - Live smoke & security tests against `http://localhost:3000`: all unit assertions, 14 SSR pages (`200`), blog detail page (`200`), CSP/XFO/XCTO headers, `/api/reviews` privacy, 5 admin auth checks (`401`/`403`), media path traversal/SVG rejection, and API validation passed.
+6. **Google Analytics 4 & Google Tag (`GTM-PT46KD96` / `G-1VJD1SP5PE`) Connection Fix:**
+   - Replaced the legacy mismatched Measurement ID (`G-VEWXPBBRFB`) with live stream **`G-1VJD1SP5PE`** across [.env.local](file:///d:/NPM-Website/npm-website/.env.local), [app/layout.js](file:///d:/NPM-Website/npm-website/app/layout.js), [components/AnalyticsTracker/AnalyticsTracker.js](file:///d:/NPM-Website/npm-website/components/AnalyticsTracker/AnalyticsTracker.js), and Hostinger Node.js Environment Variables (`NEXT_PUBLIC_GA_MEASUREMENT_ID` + `NEXT_PUBLIC_GTM_ID=GTM-PT46KD96`, 15 keys confirmed via MCP).
+   - Installed Google's exact `https://www.googletagmanager.com/gtm.js?id=GTM-PT46KD96` and `dataLayer`/`gtag('js', new Date())` initialization immediately inside `<head>` in [app/layout.js](file:///d:/NPM-Website/npm-website/app/layout.js) (single site-wide tag; removed duplicate `<body>` `<Script>` loader) and verified `https://*.googletagmanager.com` in [next.config.mjs](file:///d:/NPM-Website/npm-website/next.config.mjs) CSP.
+
+7. **Verification:**
+   - ESLint: `app/layout.js`, `components/AnalyticsTracker/AnalyticsTracker.js`, and `next.config.mjs` passed with 0 errors/warnings.
+   - `npm run build`: compiled in `2.0s`, generated `221/221` static pages cleanly in `18.9s`.
+   - Live HTML & security suite on `http://localhost:3000`: confirmed `ALL_SECURITY_AND_SMOKE_TESTS_PASSED` and `GTM_HEAD_OK` inside `<head>` on `/`, `/branches/jharkhand/dhanbad`, and `/contact` with zero `G-VEWXPBBRFB` remnants.
 
 ---
 

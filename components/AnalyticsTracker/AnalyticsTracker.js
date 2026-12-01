@@ -26,7 +26,7 @@ export default function AnalyticsTracker() {
     // Update Google Analytics 4 page path on client-side navigation
     if (typeof window !== 'undefined' && typeof window.gtag === 'function') {
       try {
-        const gaId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || 'G-VEWXPBBRFB';
+        const gaId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || 'G-1VJD1SP5PE';
         window.gtag('config', gaId, {
           page_path: currentUrl,
         });

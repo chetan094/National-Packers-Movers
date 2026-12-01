@@ -6,11 +6,11 @@ const cspDirectives = [
   "form-action 'self'",
   "frame-ancestors 'self'",
   "object-src 'none'",
-  "script-src 'self' 'unsafe-inline'" + (isProd ? '' : " 'unsafe-eval'") + ' https://www.googletagmanager.com https://www.google-analytics.com',
+  "script-src 'self' 'unsafe-inline'" + (isProd ? '' : " 'unsafe-eval'") + ' https://www.googletagmanager.com https://*.googletagmanager.com https://www.google-analytics.com',
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data: https://fonts.gstatic.com",
-  "connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://region1.google-analytics.com https://www.googletagmanager.com" + (isProd ? '' : ' ws: wss:'),
+  "connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://region1.google-analytics.com https://www.googletagmanager.com https://*.googletagmanager.com" + (isProd ? '' : ' ws: wss:'),
   "frame-src 'self' https://www.google.com https://maps.google.com https://www.youtube.com https://www.youtube-nocookie.com",
   "media-src 'self' blob:",
 ].join('; ');

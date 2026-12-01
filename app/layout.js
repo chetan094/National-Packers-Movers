@@ -1,5 +1,4 @@
 import { Inter, Rajdhani, Barlow_Condensed } from 'next/font/google';
-import Script from 'next/script';
 import './globals.css';
 import Header from '@/components/Header/Header';
 import Footer from '@/components/Footer/Footer';
@@ -101,35 +100,40 @@ const GLOBAL_MOVING_SCHEMA = {
 };
 
 export default function RootLayout({ children }) {
-  const gaId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || 'G-VEWXPBBRFB';
+  const rawGaId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || 'G-1VJD1SP5PE';
+  const rawGtmId = process.env.NEXT_PUBLIC_GTM_ID || 'GTM-PT46KD96';
+  const gaId = /^[A-Z0-9-]+$/i.test(rawGaId) ? rawGaId : 'G-1VJD1SP5PE';
+  const gtmId = /^[A-Z0-9-]+$/i.test(rawGtmId) ? rawGtmId : 'GTM-PT46KD96';
 
   return (
     <html lang="en">
       <head>
+        {/* Google Tag (GTM-PT46KD96 / GA4 G-1VJD1SP5PE) — single site-wide tag immediately inside <head> */}
+        {gtmId && (
+          <>
+            <script
+              async
+              src={`https://www.googletagmanager.com/gtm.js?id=${gtmId}`}
+            />
+            <script
+              id="google-analytics"
+              dangerouslySetInnerHTML={{
+                __html: `
+                  window.dataLayer = window.dataLayer || [];
+                  function gtag(){dataLayer.push(arguments);}
+                  gtag('js', new Date());
+                  ${gaId ? `gtag('config', '${gaId}', { page_path: window.location.pathname });` : ''}
+                `,
+              }}
+            />
+          </>
+        )}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: safeJsonLd(GLOBAL_MOVING_SCHEMA) }}
         />
       </head>
       <body className={`${inter.variable} ${rajdhani.variable} ${barlowCondensed.variable}`}>
-        {gaId && (
-          <>
-            <Script
-              src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`}
-              strategy="afterInteractive"
-            />
-            <Script id="google-analytics" strategy="afterInteractive">
-              {`
-                window.dataLayer = window.dataLayer || [];
-                function gtag(){dataLayer.push(arguments);}
-                gtag('js', new Date());
-                gtag('config', '${gaId}', {
-                  page_path: window.location.pathname,
-                });
-              `}
-            </Script>
-          </>
-        )}
         <PageCurtain />
         <GlobalAnimations />
         <AnalyticsTracker />
