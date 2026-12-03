@@ -121,6 +121,7 @@ const services = [
   { name: 'Warehousing & Storage', slug: 'warehousing-storage', icon: '🏪' },
   { name: 'Transit Insurance', slug: 'transit-insurance', icon: '🛡️' },
   { name: 'Loading & Unloading', slug: 'loading-unloading', icon: '📦' },
+  { name: 'Parcel & Part-Load', slug: 'parcel-delivery', icon: '📫' },
 ];
 
 export default function Header() {

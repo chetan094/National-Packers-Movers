@@ -40,7 +40,8 @@ const PROCESS_STEPS = [
   },
 ];
 
-export default function ServicePage({ service }) {
+export default function ServicePage({ service, afterProcessSlot = null }) {
+  const processSteps = service.processSteps || PROCESS_STEPS;
   // Dynamically compile all operational States and Cities for complete SEO coverage
   const areaServedList = (() => {
     const list = [];
@@ -141,8 +142,12 @@ export default function ServicePage({ service }) {
           <h1 className={styles.heroTitle} dangerouslySetInnerHTML={{ __html: service.heroTitle }} />
           <p className={styles.heroSubtitle}>{service.heroSubtitle}</p>
           <div className={styles.heroCtas}>
-            <Link href="/get-quote" className="btn btn-primary btn-lg" id={`${service.slug}-hero-quote`}>
-              🚀 Get Free Quote
+            <Link
+              href={service.primaryCtaHref || '/get-quote'}
+              className="btn btn-primary btn-lg"
+              id={`${service.slug}-hero-quote`}
+            >
+              {service.primaryCtaLabel || '🚀 Get Free Quote'}
             </Link>
             <a href="tel:9835168368" className="btn btn-secondary btn-lg" id={`${service.slug}-hero-call`}>
               📞 Call — 9835168368
@@ -169,11 +174,13 @@ export default function ServicePage({ service }) {
       <section className={`section bg-section-dark`}>
         <div className="container">
           <div className="section-header">
-            <span className="section-tag">What You Get</span>
-            <h2 className="section-title">What&apos;s <span>Included</span></h2>
+            <span className="section-tag">{service.includedTag || 'What You Get'}</span>
+            <h2 className="section-title">
+              {service.includedTitle || <>What&apos;s <span>Included</span></>}
+            </h2>
             <div className="divider" />
             <p className="section-subtitle">
-              Everything you need for a stress-free {service.name.toLowerCase()} — handled end-to-end by trained professionals.
+              {service.includedSubtitle || `Everything you need for a stress-free ${service.name.toLowerCase()} — handled end-to-end by trained professionals.`}
             </p>
           </div>
           <div className={styles.includedGrid}>
@@ -190,20 +197,62 @@ export default function ServicePage({ service }) {
         </div>
       </section>
 
+      {/* ── OPTIONAL TRANSPARENT RATE GUIDE TABLE ───────────── */}
+      {service.rateGuide && (
+        <section className={`section ${styles.whySection}`}>
+          <div className={styles.whyBg} />
+          <div className="container" style={{ position: 'relative', zIndex: 1 }}>
+            <div className="section-header">
+              <span className="section-tag">{service.rateGuide.tag || 'Transparent Tariffs'}</span>
+              <h2 className="section-title">
+                {service.rateGuide.title || <>Estimated <span>Charges</span></>}
+              </h2>
+              <div className="divider" />
+              <p className="section-subtitle">{service.rateGuide.subtitle}</p>
+            </div>
+            <div className={styles.rateTableWrap}>
+              <table className={styles.rateTable}>
+                <thead>
+                  <tr>
+                    <th>Parcel / Item Category</th>
+                    <th>Estimated Rate Range</th>
+                    <th>Notes</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {service.rateGuide.rows.map((row, i) => (
+                    <tr key={i}>
+                      <td><strong>{row.category}</strong></td>
+                      <td className={styles.ratePrice}>{row.rate}</td>
+                      <td>{row.notes}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {service.rateGuide.disclaimer && (
+              <p className={styles.rateDisclaimer}>{service.rateGuide.disclaimer}</p>
+            )}
+          </div>
+        </section>
+      )}
+
       {/* ── OUR PROCESS ───────────────────────────────────── */}
       <section className={`section ${styles.processSection}`}>
         <div className={styles.processBg} />
         <div className="container" style={{ position: 'relative', zIndex: 1 }}>
           <div className="section-header">
             <span className="section-tag">How We Work</span>
-            <h2 className="section-title">Our <span>Step-by-Step</span> Process</h2>
+            <h2 className="section-title">
+              {service.processTitle || <>Our <span>Step-by-Step</span> Process</>}
+            </h2>
             <div className="divider" />
             <p className="section-subtitle">
-              A proven, systematic approach refined over 38 years of moving excellence — zero guesswork, zero surprises.
+              {service.processSubtitle || 'A proven, systematic approach refined over 38 years of moving excellence — zero guesswork, zero surprises.'}
             </p>
           </div>
           <div className={styles.processGrid}>
-            {PROCESS_STEPS.map((step, i) => (
+            {processSteps.map((step, i) => (
               <div key={i} className={styles.processCard} data-reveal="up" data-delay={i * 90}>
                 <div className={styles.processStep}>{String(i + 1).padStart(2, '0')}</div>
                 <div className={styles.processIcon}>{step.icon}</div>
@@ -214,6 +263,8 @@ export default function ServicePage({ service }) {
           </div>
         </div>
       </section>
+
+      {afterProcessSlot}
 
       {/* ── INSURANCE & SAFETY ────────────────────────────── */}
       <section className={`section bg-section-dark`}>

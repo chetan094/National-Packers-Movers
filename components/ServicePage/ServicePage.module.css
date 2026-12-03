@@ -618,3 +618,52 @@
   .heroIcon { font-size: 2.5rem; }
   .safetyStats { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* ── RATE TABLE (OPTIONAL PER SERVICE) ─────────────────────── */
+.rateTableWrap {
+  overflow-x: auto;
+  border: 1px solid rgba(247, 183, 49, 0.2);
+  border-radius: var(--radius-lg);
+  background: rgba(13, 27, 42, 0.85);
+}
+
+.rateTable {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.95rem;
+}
+
+.rateTable th {
+  padding: 1rem 1.25rem;
+  background: rgba(247, 183, 49, 0.12);
+  color: var(--gold);
+  font-weight: 700;
+  border-bottom: 1px solid rgba(247, 183, 49, 0.2);
+}
+
+.rateTable td {
+  padding: 1rem 1.25rem;
+  color: var(--gray-200);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.rateTable tr:last-child td {
+  border-bottom: none;
+}
+
+.ratePrice {
+  color: var(--gold);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.rateDisclaimer {
+  margin-top: 1.15rem;
+  font-size: 0.88rem;
+  color: var(--gray-400);
+  text-align: center;
+  max-width: 760px;
+  margin-left: auto;
+  margin-right: auto;
+}

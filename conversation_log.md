@@ -46,6 +46,12 @@
    - `npm run build`: compiled in `2.0s`, generated `221/221` static pages cleanly in `18.9s`.
    - Live HTML & security suite on `http://localhost:3000`: confirmed `ALL_SECURITY_AND_SMOKE_TESTS_PASSED` and `GTM_HEAD_OK` inside `<head>` on `/`, `/branches/jharkhand/dhanbad`, and `/contact` with zero `G-VEWXPBBRFB` remnants.
 
+8. **Parcel & Part-Load Delivery Service Page (`/services/parcel-delivery`):**
+   - Created [app/services/parcel-delivery/page.js](file:///d:/NPM-Website/npm-website/app/services/parcel-delivery/page.js) (100% Server Component with `export const revalidate = 30;`), implementing all user-reviewed sections from `PARCEL_DELIVERY_PAGE_PLAN.md`: All-India & state-based SEO metadata, up-to-100 kg Hero, Stats Bar, 8 "What You Can Send" cards, 5-tier Transparent Parcel Rate Table (`₹1,500 – ₹9,500`), 6-step Express-Style Process, 6 Why-Us cards, 2 testimonials, and **8 SEO FAQs** (`FAQPage` schema + visible SSR HTML).
+   - Created isolated `'use client'` [components/ParcelQuoteForm/ParcelQuoteForm.js](file:///d:/NPM-Website/npm-website/components/ParcelQuoteForm/ParcelQuoteForm.js) & [ParcelQuoteForm.module.css](file:///d:/NPM-Website/npm-website/components/ParcelQuoteForm/ParcelQuoteForm.module.css) with preset item dropdown + custom text input, wired to `/api/enquiry` (`source: 'Parcel Delivery Page'`) and 1-tap WhatsApp quote CTA.
+   - Extended [components/ServicePage/ServicePage.js](file:///d:/NPM-Website/npm-website/components/ServicePage/ServicePage.js) & [ServicePage.module.css](file:///d:/NPM-Website/npm-website/components/ServicePage/ServicePage.module.css) with optional `rateGuide` table, `processSteps`, and `afterProcessSlot`; wired `/services/parcel-delivery` into [components/Header/Header.js](file:///d:/NPM-Website/npm-website/components/Header/Header.js), [components/Footer/Footer.js](file:///d:/NPM-Website/npm-website/components/Footer/Footer.js), [app/services/page.js](file:///d:/NPM-Website/npm-website/app/services/page.js), and [app/sitemap.js](file:///d:/NPM-Website/npm-website/app/sitemap.js).
+   - Verified ESLint (0 errors across all 7 files; 1 pre-existing `no-img-element` warning in `Footer.js`) and live SSR crawlability on `http://localhost:3000` (`PARCEL_PAGE_SSR_AND_INTEGRATION_PASS`: HTTP `200`, all copy/rates/8 FAQs/`FAQPage`/`GTM-PT46KD96` present in raw SSR HTML, `/services` & `/sitemap.xml` updated). Note: `next build` hit offline `fonts.googleapis.com` network timeout locally; re-run `npm run build` once online.
+
 ---
 
 **Date:** 2026-12-01  

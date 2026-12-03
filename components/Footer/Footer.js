@@ -62,6 +62,7 @@ const services = [
   { name: 'Warehousing & Storage', slug: 'warehousing-storage' },
   { name: 'Transit Insurance', slug: 'transit-insurance' },
   { name: 'Loading & Unloading', slug: 'loading-unloading' },
+  { name: 'Parcel & Part-Load', slug: 'parcel-delivery' },
 ];
 
 export default function Footer() {

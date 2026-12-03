@@ -88,6 +88,14 @@ const services = [
     highlights: ['Trained Labour', 'Proper Equipment', 'High-Rise Capable', 'Labour Only Option'],
     color: '#3A86FF',
   },
+  {
+    slug: 'parcel-delivery',
+    icon: '📫',
+    name: 'Parcel & Part-Load Delivery',
+    desc: 'Door-to-door delivery for 1–10 cartons, single almirah, bed, fridge, or student luggage (up to 100 kg+) without full-truck cost.',
+    highlights: ['Up to 100 kg+ Small Loads', 'Doorstep Pickup & Drop', 'Official LR Tracking', 'Closed Containers'],
+    color: '#F7B731',
+  },
 ];
 
 export default function ServicesPage() {

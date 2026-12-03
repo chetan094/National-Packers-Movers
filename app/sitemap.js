@@ -43,7 +43,8 @@ export default async function sitemap() {
     'vehicle-relocation',
     'warehousing-storage',
     'transit-insurance',
-    'loading-unloading'
+    'loading-unloading',
+    'parcel-delivery'
   ].map((service) => ({
     url: `${BASE_URL}/services/${service}`,
     lastModified: new Date(),
