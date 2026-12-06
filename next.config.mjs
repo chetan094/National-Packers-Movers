@@ -120,6 +120,25 @@ const nextConfig = {
         ],
       },
       {
+        // Prevent font & icon files from appearing in GSC "Crawled - currently not indexed"
+        source: '/_next/static/media/(.*)',
+        headers: [
+          {
+            key: 'X-Robots-Tag',
+            value: 'noindex, nofollow',
+          },
+        ],
+      },
+      {
+        source: '/favicon.ico',
+        headers: [
+          {
+            key: 'X-Robots-Tag',
+            value: 'noindex, nofollow',
+          },
+        ],
+      },
+      {
         // Aggressively cache photos folder for 1 year
         source: '/photos/(.*)',
         headers: [
@@ -164,6 +183,18 @@ const nextConfig = {
       { source: '/routes/faizabad-to-:dest', destination: '/routes/ayodhya-to-:dest', permanent: true },
       { source: '/routes/kodarma-to-:dest', destination: '/routes/koderma-to-:dest', permanent: true },
       { source: '/routes/berhampur-to-:dest', destination: '/routes/brahmapur-to-:dest', permanent: true },
+
+      // Fix legacy monsoon blog URLs with literal % encoding
+      {
+        source: '/blog/moving-in-the-monsoon-expert-tips-for-a-100%25-waterproof-relocation',
+        destination: '/blog/moving-in-the-monsoon-expert-tips-for-a-100-percent-waterproof-relocation-best-packers-movers',
+        permanent: true,
+      },
+      {
+        source: '/blog/moving-in-the-monsoon-expert-tips-for-a-100%25-waterproof-relocation-best-packers-movers',
+        destination: '/blog/moving-in-the-monsoon-expert-tips-for-a-100-percent-waterproof-relocation-best-packers-movers',
+        permanent: true,
+      },
     ];
   },
 };

@@ -7,6 +7,9 @@ import FaqAccordion from '@/components/FaqAccordion/FaqAccordion';
 import { getCustomMetadata } from '@/lib/supabase';
 import { safeJsonLd } from '@/lib/security';
 
+// Revalidate programmatic route pages every 30s (Error #4)
+export const revalidate = 30;
+
 const STATE_CITIES = CANONICAL_STATE_CITIES;
 
 const RELOCATION_SERVICES = [
@@ -300,8 +303,7 @@ export default async function RoutePage({ params }) {
                 Plan your move from {route.originName} to {route.destinationName} with India's trusted packers and movers. Secure your zero-obligation estimate today.
               </p>
               <Link
-                href={`/get-quote?from=${encodeURIComponent(route.originName)}&to=${encodeURIComponent(route.destinationName)}`}
-                rel="nofollow"
+                href={`/get-quote#from=${encodeURIComponent(route.originName)}&to=${encodeURIComponent(route.destinationName)}`}
                 className="btn btn-primary btn-lg"
                 style={{ width: '100%', justifyContent: 'center' }}
               >

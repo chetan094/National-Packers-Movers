@@ -63,6 +63,7 @@ export async function generateMetadata() {
       description,
       type: 'website',
       url: 'https://www.thenationalpackersmovers.com',
+      images: [{ url: 'https://www.thenationalpackersmovers.com/photos/safe-container-vehicle-loading.jpg', width: 1200, height: 800, alt: 'National Packers & Movers' }],
     },
   };
 }

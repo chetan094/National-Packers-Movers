@@ -44,7 +44,7 @@ export default function BlogGrid({ initialBlogs }) {
         </div>
       ) : (
         <div className={styles.grid}>
-          {filteredBlogs.map((blog) => {
+          {filteredBlogs.map((blog, index) => {
             const readTime = calculateReadingTime(blog.content);
             return (
               <article key={blog.id} className={styles.card}>
@@ -54,7 +54,8 @@ export default function BlogGrid({ initialBlogs }) {
                       src={blog.image_url}
                       alt={blog.title}
                       className={styles.cardImage}
-                      loading="lazy"
+                      loading={index === 0 ? 'eager' : 'lazy'}
+                      fetchPriority={index === 0 ? 'high' : 'auto'}
                     />
                     <div className={styles.hoverOverlay}>
                       <span className={styles.readHoverText}>Read Article ➔</span>

@@ -467,7 +467,7 @@ export default async function BranchPage({ data, isCity = false, stateData = nul
       'worstRating': '1',
       'reviewCount': data.justdialReviewCount ? String(data.justdialReviewCount) : String(displayTestimonials.length)
     },
-    'review': displayTestimonials.slice(0, 25).map(t => ({
+    'review': displayTestimonials.slice(0, 6).map(t => ({
       '@type': 'Review',
       'author': {
         '@type': 'Person',
@@ -483,7 +483,7 @@ export default async function BranchPage({ data, isCity = false, stateData = nul
     }))
   };
 
-  // Prepare Relocation Service JSON-LD Schema (Google Rich Snippets Star Eligibility)
+  // Prepare Relocation Service JSON-LD Schema (clean Service entity without invalid Review/AggregateRating parent)
   const relocationServiceSchema = {
     '@context': 'https://schema.org',
     '@type': 'Service',
@@ -500,28 +500,7 @@ export default async function BranchPage({ data, isCity = false, stateData = nul
       '@type': 'AdministrativeArea',
       'name': data.name
     },
-    'description': `Top-rated household shifting, corporate office relocation, vehicle transport, and warehousing logistics in ${data.name} by National Packers & Movers. Trusted since 1987.`,
-    'aggregateRating': {
-      '@type': 'AggregateRating',
-      'ratingValue': data.justdialRating ? String(data.justdialRating) : '4.9',
-      'bestRating': '5',
-      'worstRating': '1',
-      'reviewCount': data.justdialReviewCount ? String(data.justdialReviewCount) : String(displayTestimonials.length)
-    },
-    'review': displayTestimonials.slice(0, 25).map(t => ({
-      '@type': 'Review',
-      'author': {
-        '@type': 'Person',
-        'name': t.name
-      },
-      'reviewRating': {
-        '@type': 'Rating',
-        'ratingValue': String(t.rating || 5),
-        'bestRating': '5',
-        'worstRating': '1'
-      },
-      'reviewBody': t.text
-    }))
+    'description': `Top-rated household shifting, corporate office relocation, vehicle transport, and warehousing logistics in ${data.name} by National Packers & Movers. Trusted since 1987.`
   };
 
   // Prepare BreadcrumbList JSON-LD Schema

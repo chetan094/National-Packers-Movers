@@ -397,7 +397,7 @@ export default async function BlogPostPage({ params }) {
                   <div className={styles.relatedList}>
                     {relatedBlogs.map(item => (
                       <Link href={`/blog/${item.slug}`} key={item.id} className={styles.relatedBlogCard}>
-                        <img src={item.image_url} alt={item.title} className={styles.relatedBlogImage} />
+                        <img src={item.image_url} alt={item.title} className={styles.relatedBlogImage} loading="lazy" />
                         <div className={styles.relatedBlogMeta}>
                           <span className={styles.relatedBlogCat}>{item.category}</span>
                           <h5 className={styles.relatedBlogHeader}>{item.title}</h5>

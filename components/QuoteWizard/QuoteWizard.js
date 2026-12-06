@@ -193,6 +193,22 @@ export default function QuoteWizard() {
     date: '', name: '', phone: '', email: '', notes: '',
   });
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const raw = window.location.hash ? window.location.hash.slice(1) : window.location.search.slice(1);
+    if (!raw) return;
+    const params = new URLSearchParams(raw);
+    const fromVal = params.get('from');
+    const toVal = params.get('to');
+    if (fromVal || toVal) {
+      setForm(prev => ({
+        ...prev,
+        from: fromVal || prev.from,
+        to: toVal || prev.to,
+      }));
+    }
+  }, []);
+
   const [inventory, setInventory] = useState({
     doubleBed: 0, singleBed: 0, wardrobe: 0, sofa3: 0, sofa1: 0, diningTable: 0, studyTable: 0, shoeRack: 0,
     fridge: 0, washer: 0, ac: 0, tv: 0, microwave: 0, waterPurifier: 0, geyser: 0,

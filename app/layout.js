@@ -40,11 +40,13 @@ export const metadata = {
     url: 'https://www.thenationalpackersmovers.com',
     siteName: 'National Packers & Movers',
     type: 'website',
+    images: [{ url: 'https://www.thenationalpackersmovers.com/photos/safe-container-vehicle-loading.jpg', width: 1200, height: 800, alt: 'National Packers & Movers' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'National Packers & Movers — Trusted Relocation Experts',
     description: 'IBA-compliant household, corporate, industrial & vehicle shifting across India.',
+    images: ['https://www.thenationalpackersmovers.com/photos/safe-container-vehicle-loading.jpg'],
   },
 };
 
@@ -59,7 +61,7 @@ const GLOBAL_MOVING_SCHEMA = {
   'logo': 'https://www.thenationalpackersmovers.com/icon.png',
   'image': 'https://www.thenationalpackersmovers.com/icon.png',
   'telephone': '+91-9835168368',
-  'email': 'info@thenationalpackersmovers.com',
+  'email': 'npmdhanbad11@gmail.com',
   'priceRange': '₹₹',
   'currenciesAccepted': 'INR',
   'paymentAccepted': 'Cash, Credit Card, Debit Card, UPI, Net Banking',
@@ -120,9 +122,10 @@ export default function RootLayout({ children }) {
               dangerouslySetInnerHTML={{
                 __html: `
                   window.dataLayer = window.dataLayer || [];
+                  window.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
                   function gtag(){dataLayer.push(arguments);}
                   gtag('js', new Date());
-                  ${gaId ? `gtag('config', '${gaId}', { page_path: window.location.pathname });` : ''}
+                  ${gaId ? `gtag('config', '${gaId}', { send_page_view: false });` : ''}
                 `,
               }}
             />

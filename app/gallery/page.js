@@ -179,6 +179,7 @@ export default async function GalleryPage() {
             alt={`${photo.title} — National Packers & Movers`}
             width="800"
             height="600"
+            loading="lazy"
           />
         ))}
       </div>

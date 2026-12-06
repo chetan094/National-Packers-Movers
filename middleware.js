@@ -26,6 +26,18 @@ export function middleware(request) {
   const { pathname } = request.nextUrl;
   const acceptHeader = request.headers.get('accept') || '';
 
+  // Redirect legacy malformed % monsoon blog slugs before App Router param decoding
+  if (
+    pathname.startsWith('/blog/moving-in-the-monsoon-expert-tips-for-a-100%') ||
+    pathname.startsWith('/blog/moving-in-the-monsoon-expert-tips-for-a-100%25')
+  ) {
+    const targetUrl = new URL(
+      '/blog/moving-in-the-monsoon-expert-tips-for-a-100-percent-waterproof-relocation-best-packers-movers',
+      request.url
+    );
+    return NextResponse.redirect(targetUrl, 301);
+  }
+
   // Content negotiation: Serve Markdown if client explicitly requests text/markdown
   if (pathname === '/' && acceptHeader.includes('text/markdown')) {
     return new NextResponse(HOMEPAGE_MARKDOWN, {
@@ -49,5 +61,5 @@ export function middleware(request) {
 }
 
 export const config = {
-  matcher: ['/'],
+  matcher: ['/', '/blog/:path*'],
 };

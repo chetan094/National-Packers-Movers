@@ -2,6 +2,9 @@ import styles from './page.module.css';
 import QuoteWizard from '@/components/QuoteWizard/QuoteWizard';
 import { getCustomMetadata } from '@/lib/supabase';
 
+// Revalidate get-quote page every 30s (Error #4)
+export const revalidate = 30;
+
 export async function generateMetadata() {
   const path = '/get-quote';
   const custom = await getCustomMetadata(path);

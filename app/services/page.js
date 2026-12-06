@@ -2,6 +2,9 @@ import Link from 'next/link';
 import styles from './page.module.css';
 import { getCustomMetadata } from '@/lib/supabase';
 
+// Revalidate services page every 30s (Error #4)
+export const revalidate = 30;
+
 export async function generateMetadata() {
   const path = '/services';
   const custom = await getCustomMetadata(path);

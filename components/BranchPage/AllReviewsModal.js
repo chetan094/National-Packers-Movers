@@ -46,6 +46,8 @@ export default function AllReviewsModal({
     return testimonials;
   }, [testimonials, filter]);
 
+  if (!isOpen) return null;
+
   return (
     <div
       className={isOpen ? styles.overlayActive : styles.overlayHidden}
